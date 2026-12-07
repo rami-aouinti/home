@@ -17,3 +17,7 @@ Review employment dates before publication. No original PDF or phone number publ
 ## Branding
 
 Local initials-based visual identity, career timeline, expertise cards and illustrative project architecture. No third-party logo or portrait assets are included yet.
+
+## Interactive showcase
+
+Two curated personal projects, selectable architecture components, searchable skills and a recruiter overview. No live GitHub API calls or external tracking. Architecture is illustrative.
