@@ -1,0 +1,36 @@
+name: portfolio-backend
+services:
+  api:
+    image: ${PORTFOLIO_API_IMAGE:?required}
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    cpus: 0.75
+    logging:
+      driver: json-file
+      options: {max-size: '5m', max-file: '2'}
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      PORTFOLIO_CONTACT_ENABLED: ${PORTFOLIO_CONTACT_ENABLED:-0}
+      APP_SECRET: ${PORTFOLIO_APP_SECRET:?required}
+      DATABASE_URL: mysql://portfolio:${PORTFOLIO_DB_PASSWORD:?required}@mysql-shared:3306/portfolio?serverVersion=8.0.33
+    networks:
+      - commerce_database
+    ports:
+      - "127.0.0.1:8189:80"
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@file_get_contents("http://127.0.0.1/health/live") === false ? 1 : 0);']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - portfolio_media:/app/var/media
+      - portfolio_cv:/app/var/cv
+volumes:
+  portfolio_cv:
+  portfolio_media:
+networks:
+  commerce_database:
+    external: true
+    name: bro-world-platform_default

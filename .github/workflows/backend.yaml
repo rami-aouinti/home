@@ -20,6 +20,10 @@ jobs:
       PORTFOLIO_CONTACT_ENABLED: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Validate shared deployment configuration
+        run: |
+          for script in scripts/*.sh; do bash -n "$script"; done
+          PORTFOLIO_API_IMAGE=portfolio-api:test docker compose -f compose.backend.shared.yaml config --quiet
       - run: docker compose -f compose.backend.yaml up -d --build
       - name: PHP validation and migrations
         run: |
