@@ -1,0 +1,106 @@
+{
+  "de": {
+    "labels": [
+      {
+        "key": "nav.experience",
+        "value": "Erfahrung"
+      },
+      {
+        "key": "nav.skills",
+        "value": "Kenntnisse"
+      },
+      {
+        "key": "nav.projects",
+        "value": "Projekte"
+      },
+      {
+        "key": "nav.contact",
+        "value": "Kontakt"
+      },
+      {
+        "key": "section.experience",
+        "value": "Berufserfahrung"
+      },
+      {
+        "key": "section.skills",
+        "value": "Technische Kenntnisse"
+      },
+      {
+        "key": "section.education",
+        "value": "Ausbildung"
+      },
+      {
+        "key": "section.languages",
+        "value": "Sprachen"
+      },
+      {
+        "key": "action.backToTop",
+        "value": "Nach oben"
+      },
+      {
+        "key": "action.download",
+        "value": "Original-CV herunterladen"
+      },
+      {
+        "key": "action.recruiter",
+        "value": "Recruiter-Übersicht"
+      },
+      {
+        "key": "action.fullProfile",
+        "value": "Vollständiges Profil"
+      }
+    ]
+  },
+  "en": {
+    "labels": [
+      {
+        "key": "nav.experience",
+        "value": "Experience"
+      },
+      {
+        "key": "nav.skills",
+        "value": "Skills"
+      },
+      {
+        "key": "nav.projects",
+        "value": "Projects"
+      },
+      {
+        "key": "nav.contact",
+        "value": "Contact"
+      },
+      {
+        "key": "section.experience",
+        "value": "Professional experience"
+      },
+      {
+        "key": "section.skills",
+        "value": "Technical skills"
+      },
+      {
+        "key": "section.education",
+        "value": "Education"
+      },
+      {
+        "key": "section.languages",
+        "value": "Languages"
+      },
+      {
+        "key": "action.backToTop",
+        "value": "Back to top"
+      },
+      {
+        "key": "action.download",
+        "value": "Download original CV"
+      },
+      {
+        "key": "action.recruiter",
+        "value": "Recruiter overview"
+      },
+      {
+        "key": "action.fullProfile",
+        "value": "Full profile"
+      }
+    ]
+  }
+}

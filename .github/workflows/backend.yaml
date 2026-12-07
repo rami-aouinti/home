@@ -90,6 +90,18 @@ jobs:
           test -s /tmp/public-image.jpg
           PDF=$(curl -fsS -H "Authorization: Bearer $TOKEN" -F "file=@public/Rami-Resume.pdf" "$MEDIA" | jq -er .id)
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8189/api/v1/media/$PDF.pdf")" = 404
+          TRANS="$URL/translation/en"
+          PUBLIC=http://127.0.0.1:8189/api/v1/translation/en
+          curl -fsS "$PUBLIC" | jq -e '.translation.labels | length == 12'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/translation/coverage")" = 401
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/translation/coverage" | jq -e '.basis == "draft" and .modules.ui.complete == 12'
+          DATA=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$TRANS" | jq '{revision,translation:(.translation | .labels[0].value="")}')
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$DATA" "$TRANS" | jq -e '.revision == 2'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$DATA" "$TRANS")" = 409
+          curl -fsS "$PUBLIC" | jq -e '.translation.labels | length == 12'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/translation/coverage" | jq -e '.missing | any(.key == "ui.nav.experience" and (.missingLocales | index("en") != null))'
+          curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$TRANS/publish"
+          curl -fsS "$PUBLIC" | jq -e '.translation.labels | length == 11'
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401
       - if: always()
