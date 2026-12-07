@@ -13,3 +13,7 @@ npm run build
 Docker multi-stage build: `docker compose up -d --build`. Endpoint: http://127.0.0.1:8188. Plesk reverse proxy and TLS for cv.bro-world.tech.
 
 Review employment dates before publication. No original PDF or phone number published.
+
+## Branding
+
+Local initials-based visual identity, career timeline, expertise cards and illustrative project architecture. No third-party logo or portrait assets are included yet.
