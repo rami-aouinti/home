@@ -1,10 +1,10 @@
 FROM composer:2 AS composer
 FROM php:8.4-apache
-RUN apt-get update && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev && docker-php-ext-configure gd --with-jpeg --with-webp && docker-php-ext-install pdo_mysql gd && a2enmod rewrite && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev libonig-dev libxml2-dev && docker-php-ext-configure gd --with-jpeg --with-webp && docker-php-ext-install pdo_mysql gd mbstring dom && a2enmod rewrite && rm -rf /var/lib/apt/lists/*
 COPY media.ini /usr/local/etc/php/conf.d/portfolio-media.ini
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
 COPY . .
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && mkdir -p var/media && chown -R www-data:www-data var
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && mkdir -p var/media var/cv && chown -R www-data:www-data var
 COPY apache.conf /etc/apache2/sites-available/000-default.conf
 ENV APP_ENV=prod APP_DEBUG=0

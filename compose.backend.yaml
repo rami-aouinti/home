@@ -31,6 +31,8 @@ services:
     mem_limit: 256m
     volumes:
       - portfolio_media:/app/var/media
+      - portfolio_cv:/app/var/cv
 volumes:
+  portfolio_cv:
   portfolio_media:
   portfolio_db:

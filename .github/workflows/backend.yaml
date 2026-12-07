@@ -102,6 +102,23 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/translation/coverage" | jq -e '.missing | any(.key == "ui.nav.experience" and (.missingLocales | index("en") != null))'
           curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$TRANS/publish"
           curl -fsS "$PUBLIC" | jq -e '.translation.labels | length == 11'
+          CV="$URL/cv"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$CV")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8189/api/v1/cv/de/ats.pdf)" = 404
+          for LOCALE in de en; do
+            for TEMPLATE in ats premium; do
+              DOC=$(curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$CV/$LOCALE/$TEMPLATE/generate")
+              CV_ID=$(echo "$DOC" | jq -er .id)
+              echo "$DOC" | jq -e '.published == false and .sizeBytes > 1000'
+              curl -fsS -H "Authorization: Bearer $TOKEN" "$CV/$CV_ID/file" -o "/tmp/cv-$LOCALE-$TEMPLATE.pdf"
+              test "$(head -c 5 "/tmp/cv-$LOCALE-$TEMPLATE.pdf")" = '%PDF-'
+              curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$CV/$CV_ID/publish"
+              curl -fsS "http://127.0.0.1:8189/api/v1/cv/$LOCALE/$TEMPLATE.pdf" -o /tmp/published.pdf
+              cmp "/tmp/cv-$LOCALE-$TEMPLATE.pdf" /tmp/published.pdf
+            done
+          done
+          curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$CV/de/ats/publication"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8189/api/v1/cv/de/ats.pdf)" = 404
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401
       - if: always()
