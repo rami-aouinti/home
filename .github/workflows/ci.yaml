@@ -1,0 +1,45 @@
+name: Portfolio CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t portfolio-test .
+      - run: |
+          docker run -d --name portfolio-test -p 127.0.0.1:8188:80 portfolio-test
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8188/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8188/healthz
+          curl -fsS http://127.0.0.1:8188/ | grep -q 'Rami Aouinti'
+          curl -fsS http://127.0.0.1:8188/cv-de.html | grep -q 'Berufserfahrung'
+          curl -fsS http://127.0.0.1:8188/cv-en.html | grep -q 'Professional experience'
+          curl -fsS http://127.0.0.1:8188/print.js | grep -q 'window.print'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8188/not-found)" = 404
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/rami-aouinti/home:${{ github.sha }}

@@ -1,0 +1,15 @@
+services:
+  portfolio:
+    image: ${PORTFOLIO_IMAGE:?Set PORTFOLIO_IMAGE to a published GHCR image}
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8188:80'
+    mem_limit: 96m
+    cpus: 0.50
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

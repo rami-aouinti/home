@@ -3,3 +3,6 @@ dist/
 
 public/cv-de.html
 public/cv-en.html
+
+.deployed-image*
+.deploy.lock
