@@ -28,6 +28,9 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8189:80"
-    mem_limit: 192m
+    mem_limit: 256m
+    volumes:
+      - portfolio_media:/app/var/media
 volumes:
+  portfolio_media:
   portfolio_db:

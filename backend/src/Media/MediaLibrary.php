@@ -1,0 +1,77 @@
+<?php
+declare(strict_types=1);
+namespace App\Media;
+use Doctrine\DBAL\Connection;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+final readonly class MediaLibrary
+{
+ private const TYPES=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','application/pdf'=>'pdf'];
+ public function __construct(private Connection $db, #[Autowire('%kernel.project_dir%/var/media')] private string $root) {}
+ public function upload(UploadedFile $file,int $actor): array
+ {
+  if (!$file->isValid()||$file->getSize()<1||$file->getSize()>10*1024*1024) { throw new \InvalidArgumentException('Invalid upload or file exceeds 10 MiB'); }
+  $source=$file->getPathname(); $mime=(new \finfo(FILEINFO_MIME_TYPE))->file($source);
+  if (!isset(self::TYPES[$mime])) { throw new \InvalidArgumentException('Unsupported media type'); }
+  $id=bin2hex(random_bytes(16)); $ext=self::TYPES[$mime]; $width=null; $height=null;
+  if (!is_dir($this->root)&&!mkdir($this->root,0700,true)&&!is_dir($this->root)) { throw new \RuntimeException('Media storage unavailable'); }
+  $path=$this->root.'/'.$id.'.'.$ext; $thumb=$this->root.'/'.$id.'-thumb.webp';
+  try {
+   if ($mime==='application/pdf') {
+    if (file_get_contents($source,false,null,0,5)!=='%PDF-') { throw new \InvalidArgumentException('Invalid PDF'); }
+    if (!copy($source,$path)) { throw new \RuntimeException('Media write failed'); }
+   } else {
+    $info=@getimagesize($source);
+    if ($info===false||($info['mime']??null)!==$mime||$info[0]<1||$info[1]<1||$info[0]>5000||$info[1]>5000||$info[0]*$info[1]>8000000) { throw new \InvalidArgumentException('Invalid image or image dimensions too large'); }
+    [$width,$height]=$info;
+    $image=match($mime) {'image/jpeg'=>@imagecreatefromjpeg($source),'image/png'=>@imagecreatefrompng($source),'image/webp'=>@imagecreatefromwebp($source)};
+    if ($image===false) { throw new \InvalidArgumentException('Image decode failed'); }
+    try {
+     imagealphablending($image,false); imagesavealpha($image,true);
+     $ok=match($mime) {'image/jpeg'=>imagejpeg($image,$path,88),'image/png'=>imagepng($image,$path,6),'image/webp'=>imagewebp($image,$path,88)};
+     if (!$ok) { throw new \RuntimeException('Image write failed'); }
+     $ratio=min(1,480/max($width,$height)); $w=max(1,(int)round($width*$ratio)); $h=max(1,(int)round($height*$ratio));
+     $small=imagecreatetruecolor($w,$h);
+     try { imagealphablending($small,false); imagesavealpha($small,true); imagecopyresampled($small,$image,0,0,0,0,$w,$h,$width,$height); if (!imagewebp($small,$thumb,82)) { throw new \RuntimeException('Thumbnail write failed'); } }
+     finally { imagedestroy($small); }
+    } finally { imagedestroy($image); }
+   }
+   chmod($path,0600); if (is_file($thumb)) { chmod($thumb,0600); }
+   $name=basename(str_replace('\\','/',$file->getClientOriginalName()));
+   if (!preg_match('//u',$name)||strlen($name)>240||preg_match('/[\x00-\x1f\x7f]/',$name)) { $name='upload.'.$ext; }
+   $this->db->insert('portfolio_media',['id'=>$id,'filename'=>$name,'mime'=>$mime,'size_bytes'=>filesize($path),'sha256'=>hash_file('sha256',$path),'alt_de'=>'','alt_en'=>'','width'=>$width,'height'=>$height,'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor]);
+  } catch (\Throwable $e) { if (is_file($path)) { unlink($path); } if (is_file($thumb)) { unlink($thumb); } throw $e; }
+  return $this->find($id)??throw new \RuntimeException('Media metadata unavailable');
+ }
+ public function find(string $id): ?array
+ {
+  $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=?',[$id]); return $row===false?null:$this->view($row);
+ }
+ public function list(int $page): array
+ {
+  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT * FROM portfolio_media ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET '.(($page-1)*50)));
+ }
+ private function view(array $row): array
+ {
+  $id=$row['id']; $ext=self::TYPES[$row['mime']]; $public=(bool)$row['published'];
+  return ['id'=>$id,'filename'=>$row['filename'],'mime'=>$row['mime'],'sizeBytes'=>(int)$row['size_bytes'],'sha256'=>$row['sha256'],'width'=>$row['width']===null?null:(int)$row['width'],'height'=>$row['height']===null?null:(int)$row['height'],'altDe'=>$row['alt_de'],'altEn'=>$row['alt_en'],'published'=>$public,'createdAt'=>$row['created_at'],'privateUrl'=>'/api/v1/admin/media/'.$id.'/file','publicUrl'=>$public?'/api/v1/media/'.$id.'.'.$ext:null,'thumbnailUrl'=>$row['width']===null?null:'/api/v1/admin/media/'.$id.'/thumbnail'];
+ }
+ public function update(string $id,array $data): ?array
+ {
+  if ($this->find($id)===null) { return null; }
+  foreach (['altDe','altEn'] as $field) { if (!is_string($data[$field]??null)||strlen($data[$field])>250) { throw new \InvalidArgumentException('Invalid alt text'); } }
+  if (!is_bool($data['published']??null)) { throw new \InvalidArgumentException('Publication flag required'); }
+  $this->db->update('portfolio_media',['alt_de'=>trim($data['altDe']),'alt_en'=>trim($data['altEn']),'published'=>(int)$data['published']],['id'=>$id]);
+  return $this->find($id);
+ }
+ public function file(string $id,bool $public=false,?string $extension=null,bool $thumbnail=false): ?array
+ {
+  $item=$this->find($id);
+  if ($item===null||($public&&!$item['published'])) { return null; }
+  $ext=self::TYPES[$item['mime']];
+  if ($extension!==null&&$extension!==$ext) { return null; }
+  if ($thumbnail&&$item['width']===null) { return null; }
+  $path=$this->root.'/'.$id.($thumbnail?'-thumb.webp':'.'.$ext);
+  return is_file($path)?['path'=>$path,'mime'=>$thumbnail?'image/webp':$item['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
+ }
+}

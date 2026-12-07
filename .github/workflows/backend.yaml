@@ -76,6 +76,20 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$PROJECT/publish"
           curl -fsS "$PUBLIC" | jq -e '.project.items | length == 1'
           curl -fsS -H "Authorization: Bearer $TOKEN" "$PROJECT/history" | jq -e '.items | length == 2'
+          MEDIA="$URL/media"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$MEDIA")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -F "file=@backend/composer.json" "$MEDIA")" = 422
+          ITEM=$(curl -fsS -H "Authorization: Bearer $TOKEN" -F "file=@public/photo.jpg" "$MEDIA")
+          ID=$(echo "$ITEM" | jq -er .id)
+          echo "$ITEM" | jq -e '.published == false and .publicUrl == null and .width > 0'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8189/api/v1/media/$ID.jpg")" = 404
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$MEDIA/$ID/thumbnail" -o /tmp/thumb.webp
+          test -s /tmp/thumb.webp
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"altDe":"Testfoto","altEn":"Test portrait","published":true}' "$MEDIA/$ID" | jq -e '.published == true'
+          curl -fsS "http://127.0.0.1:8189/api/v1/media/$ID.jpg" -o /tmp/public-image.jpg
+          test -s /tmp/public-image.jpg
+          PDF=$(curl -fsS -H "Authorization: Bearer $TOKEN" -F "file=@public/Rami-Resume.pdf" "$MEDIA" | jq -er .id)
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8189/api/v1/media/$PDF.pdf")" = 404
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401
       - if: always()
