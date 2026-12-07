@@ -1,0 +1,33 @@
+name: portfolio-backend
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: portfolio
+      MYSQL_USER: portfolio
+      MYSQL_PASSWORD: ${PORTFOLIO_DB_PASSWORD:?required}
+      MYSQL_ROOT_PASSWORD: ${PORTFOLIO_DB_ROOT_PASSWORD:?required}
+    volumes:
+      - portfolio_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    mem_limit: 640m
+  api:
+    image: ${PORTFOLIO_API_IMAGE:-portfolio-api:local}
+    build: ./backend
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${PORTFOLIO_APP_SECRET:?required}
+      DATABASE_URL: mysql://portfolio:${PORTFOLIO_DB_PASSWORD:?required}@db:3306/portfolio?serverVersion=8.4.0
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8189:80"
+    mem_limit: 192m
+volumes:
+  portfolio_db:

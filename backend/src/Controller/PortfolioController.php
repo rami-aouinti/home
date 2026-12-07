@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+namespace App\Controller;
+use App\Profile\ProfileReader;
+use Doctrine\DBAL\Connection;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Routing\Attribute\Route;
+final class PortfolioController
+{
+ #[Route('/health/live', methods: ['GET'])]
+ public function live(): JsonResponse { return new JsonResponse(['status'=>'up']); }
+ #[Route('/health/ready', methods: ['GET'])]
+ public function ready(Connection $db): JsonResponse
+ {
+  try { $db->fetchOne('SELECT COUNT(*) FROM portfolio_profile'); return new JsonResponse(['status'=>'up']); }
+  catch (\Throwable) { return new JsonResponse(['status'=>'unavailable'],503); }
+ }
+ #[Route('/api/v1/profile/{locale}', requirements: ['locale'=>'de|en'], methods: ['GET'])]
+ public function profile(string $locale, ProfileReader $reader): JsonResponse
+ {
+  $profile=$reader->find($locale);
+  if ($profile===null) { return new JsonResponse(['error'=>'Profile not found'],404); }
+  return new JsonResponse($profile,200,['Cache-Control'=>'public, max-age=60']);
+ }
+}

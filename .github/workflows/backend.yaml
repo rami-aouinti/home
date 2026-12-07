@@ -1,0 +1,47 @@
+name: Portfolio Backend CI
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'compose.backend.yaml', '.github/workflows/backend.yaml']
+  pull_request:
+    paths: ['backend/**', 'compose.backend.yaml', '.github/workflows/backend.yaml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      PORTFOLIO_DB_PASSWORD: testpassword
+      PORTFOLIO_DB_ROOT_PASSWORD: testrootpassword
+      PORTFOLIO_APP_SECRET: ci-only-secret-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f compose.backend.yaml up -d --build
+      - run: |
+          docker compose -f compose.backend.yaml exec -T api php bin/console doctrine:migrations:migrate --no-interaction
+          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8189/health/ready
+          curl -fsS http://127.0.0.1:8189/api/v1/profile/de | jq -e '.locale == "de" and .name == "Rami Aouinti"'
+          curl -fsS http://127.0.0.1:8189/api/v1/profile/en | jq -e '.locale == "en"'
+      - if: always()
+        run: docker compose -f compose.backend.yaml logs
+      - if: always()
+        run: docker compose -f compose.backend.yaml down -v
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: ghcr.io/rami-aouinti/home-api:${{ github.sha }}

@@ -1,0 +1,26 @@
+{
+  "name": "rami-aouinti/portfolio-api",
+  "type": "project",
+  "require": {
+    "php": "^8.4",
+    "symfony/framework-bundle": "7.4.*",
+    "symfony/runtime": "7.4.*",
+    "symfony/yaml": "7.4.*",
+    "symfony/console": "7.4.*",
+    "doctrine/doctrine-bundle": "^2.13",
+    "doctrine/dbal": "^4.2",
+    "doctrine/doctrine-migrations-bundle": "^3.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/",
+      "DoctrineMigrations\\": "migrations/"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "symfony/runtime": true
+    },
+    "sort-packages": true
+  }
+}
