@@ -1,11 +1,15 @@
 # Rami Aouinti — Portfolio
 
-Bilingual German/English static resume with persistent language and theme settings, responsive layout and browser PDF export.
+React + TypeScript + Vite. German/English, persistent theme, responsive design, print to PDF.
 
-## Run
+## Development
 
-`docker compose up -d --build`
+npm install
+npm run dev
+npm run build
 
-Local endpoint: http://127.0.0.1:8188. Configure a dedicated Plesk virtual host for cv.bro-world.tech and TLS; do not modify existing Bro World hosts. Check the port is available first.
+## Production
 
-Review employment dates and public content before publication. No original PDF, phone number or private contact details are published.
+Docker multi-stage build: `docker compose up -d --build`. Endpoint: http://127.0.0.1:8188. Plesk reverse proxy and TLS for cv.bro-world.tech.
+
+Review employment dates before publication. No original PDF or phone number published.
