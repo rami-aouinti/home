@@ -2,30 +2,37 @@ name: Portfolio Backend CI
 on:
   push:
     branches: [main]
-    paths: ['backend/**', 'compose.backend.yaml', '.github/workflows/backend.yaml']
   pull_request:
     paths: ['backend/**', 'compose.backend.yaml', '.github/workflows/backend.yaml']
+concurrency:
+  group: portfolio-backend-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       PORTFOLIO_DB_PASSWORD: testpassword
       PORTFOLIO_DB_ROOT_PASSWORD: testrootpassword
       PORTFOLIO_APP_SECRET: ci-only-secret-not-for-production
+      PORTFOLIO_CONTACT_ENABLED: '1'
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f compose.backend.yaml up -d --build
-      - run: |
-          docker compose -f compose.backend.yaml exec -T api php bin/console doctrine:migrations:migrate --no-interaction
+      - name: PHP validation and migrations
+        run: |
+          docker compose -f compose.backend.yaml exec -T api sh -ec 'find src migrations config public -name "*.php" -print0 | xargs -0 -n1 php -l'
+          docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console lint:container
+          docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console doctrine:migrations:migrate --no-interaction
           curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8189/health/ready
           curl -fsS http://127.0.0.1:8189/api/v1/profile/de | jq -e '.locale == "de" and .name == "Rami Aouinti"'
           curl -fsS http://127.0.0.1:8189/api/v1/profile/en | jq -e '.locale == "en"'
       - name: Authentication integration
         run: |
           set -eu
-          docker compose -f compose.backend.yaml exec -T -e PORTFOLIO_ADMIN_PASSWORD=ci-only-password-123 api php bin/console portfolio:admin:create admin@example.test --no-interaction
+          docker compose -f compose.backend.yaml exec -T --user www-data -e PORTFOLIO_ADMIN_PASSWORD=ci-only-password-123 api php bin/console portfolio:admin:create admin@example.test --no-interaction
           URL=http://127.0.0.1:8189/api/v1/admin
           test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/me")" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"wrong"}' "$URL/login")" = 401

@@ -9,7 +9,9 @@ security:
       pattern: ^/api/v1/admin(?:/|$)
       stateless: true
       provider: portfolio_admin
+      entry_point: App\Security\AdminEntryPoint
       access_token:
+        token_extractors: header
         token_handler: App\Security\AdminTokenHandler
   access_control:
     - { path: '^/api/v1/admin/login$', roles: PUBLIC_ACCESS }

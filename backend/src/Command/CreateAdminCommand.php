@@ -23,7 +23,8 @@ final class CreateAdminCommand extends Command
   if ($input->isInteractive()) {
    $q=new Question('Password (minimum 14 characters): '); $q->setHidden(true); $q->setHiddenFallback(false);
    $password=$this->getHelper('question')->ask($input,$output,$q);
-   $confirm=$this->getHelper('question')->ask($input,$output,(new Question('Confirm password: '))->setHidden(true)->setHiddenFallback(false));
+   $confirmation=new Question('Confirm password: '); $confirmation->setHidden(true); $confirmation->setHiddenFallback(false);
+   $confirm=$this->getHelper('question')->ask($input,$output,$confirmation);
    if ($password!==$confirm) { $output->writeln('<error>Passwords do not match</error>'); return self::INVALID; }
   } else { $password=getenv('PORTFOLIO_ADMIN_PASSWORD'); }
   if (!is_string($password)||strlen($password)<14||strlen($password)>72) { $output->writeln('<error>Password must be 14–72 bytes</error>'); return self::INVALID; }

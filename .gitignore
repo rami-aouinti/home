@@ -6,3 +6,9 @@ public/cv-en.html
 
 .deployed-image*
 .deploy.lock
+
+.env.portfolio
+.env.portfolio.*
+.deployed-api-image*
+.backend-deploy.lock
+.portfolio-backups/

@@ -11,16 +11,19 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final readonly class RecruiterController
 {
- public function __construct(private RecruiterStore $store,#[Autowire(service:'limiter.recruiter_contact')] private RateLimiterFactory $limiter) {}
+ public function __construct(private RecruiterStore $store,#[Autowire(service:'limiter.recruiter_contact')] private RateLimiterFactory $limiter,#[Autowire('%env(bool:PORTFOLIO_CONTACT_ENABLED)%')] private bool $contactEnabled) {}
  private function json(array $data,int $status=200,array $headers=[]): JsonResponse { return new JsonResponse($data,$status,['Cache-Control'=>'no-store']+$headers); }
  private function body(Request $request): array
  {
   if (strlen($request->getContent())>24000) { throw new \InvalidArgumentException('Request too large'); }
   try { return $request->toArray(); } catch (\Exception) { throw new \InvalidArgumentException('Invalid JSON'); }
  }
+ #[Route('/api/v1/contact/status',methods:['GET'])]
+ public function contactAvailability(): JsonResponse { return $this->json(['enabled'=>$this->contactEnabled]); }
  #[Route('/api/v1/contact',methods:['POST'])]
  public function contact(Request $request): JsonResponse
  {
+  if (!$this->contactEnabled) { return $this->json(['error'=>'Contact form unavailable'],503); }
   if (!$this->limiter->create('global-contact')->consume()->isAccepted()) { return $this->json(['error'=>'Too many requests'],429,['Retry-After'=>'60']); }
   try {
    $body=$this->body($request);

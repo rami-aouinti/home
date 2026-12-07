@@ -36,3 +36,6 @@ GitHub Actions verifies the Docker build and HTTP endpoints, then publishes ghcr
 
 ## Admin Studio
 Open /admin. Login uses in-memory bearer tokens, not localStorage. Profile form, structured JSON editors for career/technology/project/translations, draft save/publish and history, translation coverage, media upload and publication, CV generation/download/publication are connected to /api/v1. Public React reads published profile, career, technology, project and UI labels with static fallback if API is unavailable. Existing print view, recruiter summary and original CV links remain static. No backend URL exposed directly: configure Apache same-origin ProxyPass /api/v1/ http://127.0.0.1:8189/api/v1/ BEFORE the catch-all frontend ProxyPass, on both hosts and both HTTP/HTTPS vhosts, only once backend CI passes. Do not expose port 8189. Admin route is a public shell; every private API is protected server-side. Structured editors need dedicated visual CRUD and unsaved-navigation safeguards. No browser tests performed yet.
+
+## Production release gate
+See docs/production.md and scripts/backend-preflight.sh, backend-backup.sh, deploy-backend.sh, backend-smoke.sh. Both image pipelines must pass at the same commit. Contact disabled by default until privacy requirements are addressed. No production rollout or restore drill performed by this change.
