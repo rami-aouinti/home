@@ -1,0 +1,164 @@
+{
+  "de": {
+    "experience": [
+      {
+        "id": "job-1",
+        "organization": "TK Deutschland GmbH",
+        "title": "Backend Developer",
+        "period": "02/2024 – 01/2026 · Langenfeld",
+        "description": [
+          "Backend-Services mit PHP und Symfony 6; REST APIs, Microservices und Datenbankstrukturen.",
+          "Integration von Microsoft Graph, Intune und Akeneo PIM; Authentifizierung und Autorisierung.",
+          "Asynchrone Prozesse mit RabbitMQ und Symfony Messenger, Redis und Elasticsearch.",
+          "Docker, Azure CI/CD, PHPUnit, Monitoring und Performance-Optimierung."
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "job-2",
+        "organization": "Hinke GmbH",
+        "title": "Senior Full Stack Entwickler – E-Commerce",
+        "period": "11/2021 – 01/2024 · Neufahrn bei Freising",
+        "description": [
+          "Shopware 6, OXID eSales und Symfony-basierte Backend-Funktionen.",
+          "Integration von pixi ERP, Akeneo PIM und externen REST APIs.",
+          "Datenbankoptimierung, Geschäftsprozesse, Vue.js und Google Analytics 4."
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "job-3",
+        "organization": "Wizmo GmbH",
+        "title": "Junior Full Stack Web Developer – E-Commerce",
+        "period": "08/2018 – 04/2021 · Berlin",
+        "description": [
+          "Komplexe E-Commerce-Systeme und individuelle Shopware-5/6-Plugins.",
+          "REST APIs mit Laravel und Symfony; Frontend mit Vue.js, HTML, CSS und JavaScript.",
+          "Integration externer APIs, Datenbank- und Performance-Optimierung."
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "job-4",
+        "organization": "First Medical / Graupner Medical Group",
+        "title": "Shopware Backend Developer",
+        "period": "",
+        "description": [
+          "Individuelle Shopware-6-Plugins für Lagerbestände und Lieferantendaten.",
+          "SAN6 ERP, Synchronisierung von Bestell- und Produktdaten sowie externe Bestellungen."
+        ],
+        "logoUrl": "",
+        "visible": true
+      }
+    ],
+    "education": [
+      {
+        "id": "master",
+        "organization": "Beuth Hochschule für Technik · Berlin",
+        "title": "Master",
+        "period": "2016–2018",
+        "description": [
+          "Telekommunikations- und Informationstechnik"
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "engineering",
+        "organization": "Tunis",
+        "title": "Ingenieur",
+        "period": "2009–2014",
+        "description": [
+          "Computernetzwerke und Telekommunikation"
+        ],
+        "logoUrl": "",
+        "visible": true
+      }
+    ],
+    "certifications": []
+  },
+  "en": {
+    "experience": [
+      {
+        "id": "job-1",
+        "organization": "TK Deutschland GmbH",
+        "title": "Backend Developer",
+        "period": "02/2024 – 01/2026 · Langenfeld",
+        "description": [
+          "Backend services with PHP and Symfony 6; REST APIs, microservices and database structures.",
+          "Integration of Microsoft Graph, Intune and Akeneo PIM; authentication and authorization.",
+          "Asynchronous processing with RabbitMQ and Symfony Messenger, Redis and Elasticsearch.",
+          "Docker, Azure CI/CD, PHPUnit, monitoring and performance optimization."
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "job-2",
+        "organization": "Hinke GmbH",
+        "title": "Senior Full Stack Developer – E-Commerce",
+        "period": "11/2021 – 01/2024 · Neufahrn bei Freising",
+        "description": [
+          "Shopware 6, OXID eSales and Symfony-based backend functionality.",
+          "Integration of pixi ERP, Akeneo PIM and external REST APIs.",
+          "Database optimization, business processes, Vue.js and Google Analytics 4."
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "job-3",
+        "organization": "Wizmo GmbH",
+        "title": "Junior Full Stack Web Developer – E-Commerce",
+        "period": "08/2018 – 04/2021 · Berlin",
+        "description": [
+          "Complex e-commerce systems and custom Shopware 5/6 plugins.",
+          "REST APIs with Laravel and Symfony; frontend development with Vue.js, HTML, CSS and JavaScript.",
+          "External API integration, database and performance optimization."
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "job-4",
+        "organization": "First Medical / Graupner Medical Group",
+        "title": "Shopware Backend Developer",
+        "period": "",
+        "description": [
+          "Custom Shopware 6 plugins for stock and supplier data.",
+          "SAN6 ERP, order and product synchronization, and external orders."
+        ],
+        "logoUrl": "",
+        "visible": true
+      }
+    ],
+    "education": [
+      {
+        "id": "master",
+        "organization": "Beuth Hochschule für Technik · Berlin",
+        "title": "Master",
+        "period": "2016–2018",
+        "description": [
+          "Telecommunications and Information Technology"
+        ],
+        "logoUrl": "",
+        "visible": true
+      },
+      {
+        "id": "engineering",
+        "organization": "Tunis",
+        "title": "Engineering degree",
+        "period": "2009–2014",
+        "description": [
+          "Computer Networks and Telecommunications"
+        ],
+        "logoUrl": "",
+        "visible": true
+      }
+    ],
+    "certifications": []
+  }
+}

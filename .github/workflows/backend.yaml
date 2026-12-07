@@ -41,6 +41,17 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$PROFILE/publish" | jq -e '.status == "published"'
           curl -fsS http://127.0.0.1:8189/api/v1/profile/en | jq -e '.headline == "CI draft headline"'
           curl -fsS -H "Authorization: Bearer $TOKEN" "$PROFILE/history" | jq -e '.items | length == 2'
+          CAREER="$URL/career/en"
+          PUBLIC=http://127.0.0.1:8189/api/v1/career/en
+          curl -fsS "$PUBLIC" | jq -e '(.career.experience | length == 4) and (.career.education | length == 2)'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$CAREER")" = 401
+          DATA=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$CAREER" | jq '{revision,career:(.career | .experience[0].visible=false)}')
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$DATA" "$CAREER" | jq -e '.revision == 2'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$DATA" "$CAREER")" = 409
+          curl -fsS "$PUBLIC" | jq -e '.career.experience | length == 4'
+          curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$CAREER/publish"
+          curl -fsS "$PUBLIC" | jq -e '.career.experience | length == 3'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CAREER/history" | jq -e '.items | length == 2'
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401
       - if: always()
