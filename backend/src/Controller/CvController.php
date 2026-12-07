@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace App\Controller;
 use App\Cv\CvService;
+use App\Recruiter\RecruiterStore;
+use Symfony\Component\HttpFoundation\Request;
 use App\Security\AdminUser;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -11,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final readonly class CvController
 {
- public function __construct(private CvService $cv) {}
+ public function __construct(private CvService $cv,private RecruiterStore $recruiters) {}
  private function json(array $data,int $status=200): JsonResponse { return new JsonResponse($data,$status,['Cache-Control'=>'no-store']); }
  #[Route('/api/v1/admin/cv/{locale}/{template}/generate',requirements:['locale'=>'de|en','template'=>'premium|ats'],methods:['POST'])]
  public function generate(string $locale,string $template,#[CurrentUser] AdminUser $user): JsonResponse { return $this->json($this->cv->generate($locale,$template,$user->id),201); }
@@ -24,7 +26,7 @@ final readonly class CvController
  #[Route('/api/v1/admin/cv/{id}/file',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
  public function privateFile(string $id): Response { return $this->serve($id); }
  #[Route('/api/v1/cv/{locale}/{template}.pdf',requirements:['locale'=>'de|en','template'=>'premium|ats'],methods:['GET'])]
- public function publicFile(string $locale,string $template): Response { return $this->serve($this->cv->publicId($locale,$template)); }
+ public function publicFile(string $locale,string $template,Request $request): Response { $response=$this->serve($this->cv->publicId($locale,$template)); if ($response->getStatusCode()===200&&$request->isMethod('GET')) { try { $this->recruiters->countCv($locale,$template); } catch (\Throwable) { /* Analytics must not block downloads. */ } } return $response; }
  private function serve(?string $id): Response
  {
   $item=$id===null?null:$this->cv->find($id); $path=$id===null?null:$this->cv->path($id);

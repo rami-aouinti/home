@@ -119,6 +119,17 @@ jobs:
           done
           curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$CV/de/ats/publication"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8189/api/v1/cv/de/ats.pdf)" = 404
+          CRM="$URL/recruiter"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$CRM/inbox")" = 401
+          curl -fsS -H 'Content-Type: application/json' -d '{"name":"CI Recruiter","email":"recruiter@example.test","company":"CI","message":"Test inquiry","locale":"en","privacyAcknowledged":true,"website":""}' http://127.0.0.1:8189/api/v1/contact | jq -e '.status == "received"'
+          CONTACT=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/inbox" | jq -er '.items[0].id')
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"read"}' "$CRM/inbox/$CONTACT"
+          OP=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"company":"CI","role":"Developer","status":"applied","notes":""}' "$CRM/opportunities" | jq -er .id)
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"company":"CI","role":"Developer","status":"interview","notes":"Test","revision":1}' "$CRM/opportunities/$OP" | jq -e '.revision == 2'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/opportunities/$OP/history" | jq -e '.items | length == 2'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/stats" | jq -e '.cvRequests | length > 0'
+          curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$CRM/inbox/$CONTACT"
+          curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$CRM/opportunities/$OP"
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401
       - if: always()
