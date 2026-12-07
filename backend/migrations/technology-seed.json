@@ -1,0 +1,1036 @@
+{
+  "de": {
+    "categories": [
+      {
+        "id": "category-1",
+        "name": "Backend",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-1-1",
+            "name": "PHP 8.x",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-2",
+            "name": "Symfony 6/7",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-3",
+            "name": "Laravel",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-4",
+            "name": "OOP",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-5",
+            "name": "REST APIs",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-6",
+            "name": "Microservices",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-7",
+            "name": "API Platform",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-8",
+            "name": "RoadRunner",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-9",
+            "name": "gRPC",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-2",
+        "name": "E-Commerce & CMS",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-2-1",
+            "name": "Shopware 5/6",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-2",
+            "name": "OXID eSales",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-3",
+            "name": "Drupal",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-4",
+            "name": "WordPress",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-5",
+            "name": "TYPO3",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-3",
+        "name": "ERP & PIM",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-3-1",
+            "name": "pixi ERP",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-2",
+            "name": "Microsoft Graph",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-3",
+            "name": "Intune",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-4",
+            "name": "Akeneo PIM",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-5",
+            "name": "SAN6",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-4",
+        "name": "Cloud & DevOps",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-4-1",
+            "name": "Azure",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-2",
+            "name": "Docker",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-3",
+            "name": "Kubernetes",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-4",
+            "name": "CI/CD",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-5",
+            "name": "Git",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-6",
+            "name": "Composer",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-7",
+            "name": "Linux",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-5",
+        "name": "Monitoring",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-5-1",
+            "name": "Grafana",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-5-2",
+            "name": "Prometheus",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-5-3",
+            "name": "Loki",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-5-4",
+            "name": "Tempo",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-6",
+        "name": "Messaging & Caching",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-6-1",
+            "name": "RabbitMQ",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-6-2",
+            "name": "Symfony Messenger",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-6-3",
+            "name": "Redis",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-7",
+        "name": "Datenbanken & Suche",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-7-1",
+            "name": "MySQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-2",
+            "name": "PostgreSQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-3",
+            "name": "MongoDB",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-4",
+            "name": "Elasticsearch",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-5",
+            "name": "SQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-6",
+            "name": "DQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-8",
+        "name": "Testing & Qualität",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-8-1",
+            "name": "PHPUnit",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-2",
+            "name": "Unit Testing",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-3",
+            "name": "Integration Testing",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-4",
+            "name": "Xdebug",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-5",
+            "name": "Code Reviews",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-9",
+        "name": "Frontend",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-9-1",
+            "name": "JavaScript",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-2",
+            "name": "TypeScript",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-3",
+            "name": "Vue.js",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-4",
+            "name": "HTML5",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-5",
+            "name": "CSS3",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-6",
+            "name": "Vuetify",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      }
+    ]
+  },
+  "en": {
+    "categories": [
+      {
+        "id": "category-1",
+        "name": "Backend",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-1-1",
+            "name": "PHP 8.x",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-2",
+            "name": "Symfony 6/7",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-3",
+            "name": "Laravel",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-4",
+            "name": "OOP",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-5",
+            "name": "REST APIs",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-6",
+            "name": "Microservices",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-7",
+            "name": "API Platform",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-8",
+            "name": "RoadRunner",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-1-9",
+            "name": "gRPC",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-2",
+        "name": "E-Commerce & CMS",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-2-1",
+            "name": "Shopware 5/6",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-2",
+            "name": "OXID eSales",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-3",
+            "name": "Drupal",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-4",
+            "name": "WordPress",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-2-5",
+            "name": "TYPO3",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-3",
+        "name": "ERP & PIM",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-3-1",
+            "name": "pixi ERP",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-2",
+            "name": "Microsoft Graph",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-3",
+            "name": "Intune",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-4",
+            "name": "Akeneo PIM",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-3-5",
+            "name": "SAN6",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-4",
+        "name": "Cloud & DevOps",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-4-1",
+            "name": "Azure",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-2",
+            "name": "Docker",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-3",
+            "name": "Kubernetes",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-4",
+            "name": "CI/CD",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-5",
+            "name": "Git",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-6",
+            "name": "Composer",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-4-7",
+            "name": "Linux",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-5",
+        "name": "Observability",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-5-1",
+            "name": "Grafana",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-5-2",
+            "name": "Prometheus",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-5-3",
+            "name": "Loki",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-5-4",
+            "name": "Tempo",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-6",
+        "name": "Messaging & Caching",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-6-1",
+            "name": "RabbitMQ",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-6-2",
+            "name": "Symfony Messenger",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-6-3",
+            "name": "Redis",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-7",
+        "name": "Databases & Search",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-7-1",
+            "name": "MySQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-2",
+            "name": "PostgreSQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-3",
+            "name": "MongoDB",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-4",
+            "name": "Elasticsearch",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-5",
+            "name": "SQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-7-6",
+            "name": "DQL",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-8",
+        "name": "Testing & Quality",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-8-1",
+            "name": "PHPUnit",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-2",
+            "name": "Unit Testing",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-3",
+            "name": "Integration Testing",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-4",
+            "name": "Xdebug",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-8-5",
+            "name": "Code Reviews",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "category-9",
+        "name": "Frontend",
+        "visible": true,
+        "technologies": [
+          {
+            "id": "tech-9-1",
+            "name": "JavaScript",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-2",
+            "name": "TypeScript",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-3",
+            "name": "Vue.js",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-4",
+            "name": "HTML5",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-5",
+            "name": "CSS3",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          },
+          {
+            "id": "tech-9-6",
+            "name": "Vuetify",
+            "logoUrl": "",
+            "level": null,
+            "years": null,
+            "featured": false,
+            "visible": true
+          }
+        ]
+      }
+    ]
+  }
+}

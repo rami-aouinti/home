@@ -52,6 +52,17 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$CAREER/publish"
           curl -fsS "$PUBLIC" | jq -e '.career.experience | length == 3'
           curl -fsS -H "Authorization: Bearer $TOKEN" "$CAREER/history" | jq -e '.items | length == 2'
+          TECHNOLOGY="$URL/technology/en"
+          PUBLIC=http://127.0.0.1:8189/api/v1/technology/en
+          curl -fsS "$PUBLIC" | jq -e '.technology.categories | length == 9'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$TECHNOLOGY")" = 401
+          DATA=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$TECHNOLOGY" | jq '{revision,technology:(.technology | .categories[0].technologies[0].visible=false)}')
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$DATA" "$TECHNOLOGY" | jq -e '.revision == 2'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$DATA" "$TECHNOLOGY")" = 409
+          curl -fsS "$PUBLIC" | jq -e '.technology.categories[0].technologies[0].name == "PHP 8.x"'
+          curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$TECHNOLOGY/publish"
+          curl -fsS "$PUBLIC" | jq -e '.technology.categories[0].technologies[0].name == "Symfony 6/7"'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$TECHNOLOGY/history" | jq -e '.items | length == 2'
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401
       - if: always()
