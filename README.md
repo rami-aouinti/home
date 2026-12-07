@@ -21,3 +21,7 @@ Local initials-based visual identity, career timeline, expertise cards and illus
 ## Interactive showcase
 
 Two curated personal projects, selectable architecture components, searchable skills and a recruiter overview. No live GitHub API calls or external tracking. Architecture is illustrative.
+
+## Recruiter tools
+
+Language-specific share URLs (?lang=de or ?lang=en), generated printable CV pages, full-profile print layout and GitHub contact link. CV pages are HTML with browser PDF export, not pre-generated PDF binaries. No personal email, portrait or phone is published yet. Public host and canonical metadata must be confirmed before launch.
