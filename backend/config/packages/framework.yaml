@@ -2,3 +2,8 @@ framework:
   secret: '%env(APP_SECRET)%'
   http_method_override: false
   handle_all_throwables: true
+  rate_limiter:
+    admin_login:
+      policy: sliding_window
+      limit: 5
+      interval: '1 minute'

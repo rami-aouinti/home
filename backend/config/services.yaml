@@ -4,4 +4,4 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: '../src/Kernel.php'
+    exclude: ['../src/Kernel.php', '../src/Security/AdminUser.php']

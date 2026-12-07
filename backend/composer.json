@@ -9,7 +9,10 @@
     "symfony/console": "7.4.*",
     "doctrine/doctrine-bundle": "^2.13",
     "doctrine/dbal": "^4.2",
-    "doctrine/doctrine-migrations-bundle": "^3.4"
+    "doctrine/doctrine-migrations-bundle": "^3.4",
+    "symfony/security-bundle": "7.4.*",
+    "symfony/rate-limiter": "7.4.*",
+    "symfony/cache": "7.4.*"
   },
   "autoload": {
     "psr-4": {

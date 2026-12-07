@@ -1,0 +1,16 @@
+security:
+  password_hashers:
+    App\Security\AdminUser: auto
+  providers:
+    portfolio_admin:
+      id: App\Security\AdminProvider
+  firewalls:
+    main:
+      pattern: ^/api/v1/admin(?:/|$)
+      stateless: true
+      provider: portfolio_admin
+      access_token:
+        token_handler: App\Security\AdminTokenHandler
+  access_control:
+    - { path: '^/api/v1/admin/login$', roles: PUBLIC_ACCESS }
+    - { path: '^/api/v1/admin(?:/|$)', roles: ROLE_ADMIN }
