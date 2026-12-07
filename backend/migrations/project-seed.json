@@ -1,0 +1,162 @@
+{
+  "de": {
+    "items": [
+      {
+        "id": "bro-world",
+        "name": "Bro World",
+        "summary": "Persönliche E-Commerce-Plattform mit modularen Services, Shop und Administration.",
+        "repositoryUrl": "https://github.com/rami-aouinti/bro-world-cqrs-symfony-7",
+        "demoUrl": "",
+        "tags": [
+          "Symfony 7",
+          "React",
+          "CQRS",
+          "RabbitMQ",
+          "Docker"
+        ],
+        "screenshots": [],
+        "caseStudy": {
+          "challenge": "",
+          "approach": "",
+          "outcome": ""
+        },
+        "architecture": [
+          {
+            "name": "Gateway",
+            "stack": "Kong",
+            "description": "API-Routing und zentraler Zugriff"
+          },
+          {
+            "name": "Catalog",
+            "stack": "Symfony · MySQL",
+            "description": "Produkte, Kategorien und Katalogdaten"
+          },
+          {
+            "name": "Inventory",
+            "stack": "Symfony · MySQL",
+            "description": "Bestände und Verfügbarkeit"
+          },
+          {
+            "name": "Order",
+            "stack": "CQRS · Symfony",
+            "description": "Bestellungen und Geschäftsprozesse"
+          },
+          {
+            "name": "Payment",
+            "stack": "Symfony",
+            "description": "Zahlungsprozesse"
+          },
+          {
+            "name": "Events",
+            "stack": "RabbitMQ",
+            "description": "Asynchrone Integration und Outbox"
+          }
+        ],
+        "featured": true,
+        "visible": true
+      },
+      {
+        "id": "shopware-bro-world",
+        "name": "Shopware Bro World",
+        "summary": "Persönliches Shopware-Projekt für Plugin-Entwicklung, Themes und ERP-Anbindung.",
+        "repositoryUrl": "https://github.com/rami-aouinti/shopware-bro-world",
+        "demoUrl": "",
+        "tags": [
+          "Shopware 6",
+          "PHP",
+          "Symfony",
+          "ERP"
+        ],
+        "screenshots": [],
+        "caseStudy": {
+          "challenge": "",
+          "approach": "",
+          "outcome": ""
+        },
+        "architecture": [],
+        "featured": false,
+        "visible": true
+      }
+    ]
+  },
+  "en": {
+    "items": [
+      {
+        "id": "bro-world",
+        "name": "Bro World",
+        "summary": "Personal e-commerce platform with modular services, storefront and administration.",
+        "repositoryUrl": "https://github.com/rami-aouinti/bro-world-cqrs-symfony-7",
+        "demoUrl": "",
+        "tags": [
+          "Symfony 7",
+          "React",
+          "CQRS",
+          "RabbitMQ",
+          "Docker"
+        ],
+        "screenshots": [],
+        "caseStudy": {
+          "challenge": "",
+          "approach": "",
+          "outcome": ""
+        },
+        "architecture": [
+          {
+            "name": "Gateway",
+            "stack": "Kong",
+            "description": "API routing and centralized access"
+          },
+          {
+            "name": "Catalog",
+            "stack": "Symfony · MySQL",
+            "description": "Products, categories and catalog data"
+          },
+          {
+            "name": "Inventory",
+            "stack": "Symfony · MySQL",
+            "description": "Stock and availability"
+          },
+          {
+            "name": "Order",
+            "stack": "CQRS · Symfony",
+            "description": "Orders and business processes"
+          },
+          {
+            "name": "Payment",
+            "stack": "Symfony",
+            "description": "Payment workflows"
+          },
+          {
+            "name": "Events",
+            "stack": "RabbitMQ",
+            "description": "Asynchronous integration and outbox"
+          }
+        ],
+        "featured": true,
+        "visible": true
+      },
+      {
+        "id": "shopware-bro-world",
+        "name": "Shopware Bro World",
+        "summary": "Personal Shopware project for plugin development, themes and ERP integration.",
+        "repositoryUrl": "https://github.com/rami-aouinti/shopware-bro-world",
+        "demoUrl": "",
+        "tags": [
+          "Shopware 6",
+          "PHP",
+          "Symfony",
+          "ERP"
+        ],
+        "screenshots": [],
+        "caseStudy": {
+          "challenge": "",
+          "approach": "",
+          "outcome": ""
+        },
+        "architecture": [],
+        "featured": false,
+        "visible": true
+      }
+    ]
+  }
+}
