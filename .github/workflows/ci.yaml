@@ -22,6 +22,10 @@ jobs:
           curl -fsS http://127.0.0.1:8188/ | grep -q 'Rami Aouinti'
           curl -fsS http://127.0.0.1:8188/cv-de.html | grep -q 'Berufserfahrung'
           curl -fsS http://127.0.0.1:8188/cv-en.html | grep -q 'Professional experience'
+          curl -fsS http://127.0.0.1:8188/photo.jpg -o /tmp/photo.jpg
+          test -s /tmp/photo.jpg
+          curl -fsS http://127.0.0.1:8188/Rami-Resume.pdf -o /tmp/resume.pdf
+          test "$(head -c 5 /tmp/resume.pdf)" = '%PDF-'
           curl -fsS http://127.0.0.1:8188/print.js | grep -q 'window.print'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8188/not-found)" = 404
   publish:
