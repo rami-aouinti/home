@@ -8,12 +8,13 @@ const Workspace=lazy(()=>import('./apps/workspace/Workspace').then(m=>({default:
 const Admin=lazy(()=>import('./admin/Admin').then(m=>({default:m.Admin})));
 const root=document.getElementById('root')!;
 const path=location.pathname;
+const lang=path==='/en'||path==='/en/'?1:0;
 if(path==='/workspace'||path==='/workspace/'){
  createRoot(root).render(<Suspense fallback={<div className="studio-loading" role="status">RA. Workspace · Loading…</div>}><Workspace/></Suspense>);
 }else if(path==='/admin'||path==='/admin/'){
  createRoot(root).render(<Suspense fallback={<div className="studio-loading" role="status">RA. Studio · Loading…</div>}><Admin/></Suspense>);
 }else if(root.hasChildNodes()){
- hydrateRoot(root,<App/>);
+ hydrateRoot(root,<App lang={lang}/>);
 }else{
- createRoot(root).render(<App/>);
+ createRoot(root).render(<App lang={lang}/>);
 }

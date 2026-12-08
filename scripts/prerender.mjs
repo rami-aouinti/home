@@ -4,9 +4,22 @@ const file=new URL('../dist/index.html',import.meta.url);
 const template=await readFile(file,'utf8');
 const marker='<div id="root"></div>';
 if(!template.includes(marker))throw new Error('Missing prerender root');
-const markup=render();
-if(!markup.includes('Rami Aouinti')||!markup.includes('Berufserfahrung'))throw new Error('Incomplete prerender');
-await writeFile(new URL('../dist/private-shell.html',import.meta.url),template.replace('content="index,follow"','content="noindex,nofollow"').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,'').replace(/<link rel="canonical"[^>]*>/,''));
-await writeFile(file,template.replace(marker,()=>'<div id="root">'+markup+'</div>'));
+const privateShell=template.replace('content="index,follow"','content="noindex,nofollow"').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,'').replace(/<link rel="(?:canonical|alternate)"[^>]*>/g,'');
+await writeFile(new URL('../dist/private-shell.html',import.meta.url),privateShell);
+for(const [lang,output,heading] of [[0,'index.html','Berufserfahrung'],[1,'en.html','Professional experience']]){
+ let page=template;
+ if(lang===1){
+  page=page.replace('<html lang="de">','<html lang="en">')
+   .replaceAll('Rami Aouinti | PHP &amp; Symfony Backend Entwickler in Köln','Rami Aouinti | PHP &amp; Symfony Backend Developer in Cologne')
+   .replaceAll('Rami Aouinti – PHP und Symfony Backend Entwickler in Köln. Berufserfahrung, REST APIs, Microservices, E-Commerce, ERP/PIM und Softwareprojekte.','Rami Aouinti – PHP and Symfony backend developer in Cologne. Professional experience, REST APIs, microservices, e-commerce, ERP/PIM and software projects.')
+   .replace('content="de_DE"','content="en_GB"')
+   .replace('rel="canonical" href="https://bro-world.tech/"','rel="canonical" href="https://bro-world.tech/en"')
+   .replace('property="og:url" content="https://bro-world.tech/"','property="og:url" content="https://bro-world.tech/en"')
+   .replace('"url": "https://bro-world.tech/",','"url": "https://bro-world.tech/en",');
+ }
+ const markup=render(lang);
+ if(!markup.includes('Rami Aouinti')||!markup.includes(heading))throw new Error('Incomplete prerender: '+output);
+ await writeFile(new URL('../dist/'+output,import.meta.url),page.replace(marker,()=>'<div id="root">'+markup+'</div>'));
+}
 await rm(new URL('../.prerender',import.meta.url),{recursive:true,force:true});
-console.log('Public portfolio prerendered; private shell generated.');
+console.log('DE and EN portfolio prerendered; private shell generated.');

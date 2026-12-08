@@ -11,9 +11,9 @@ test('public homepage metadata and structured profile', () => {
  assert.equal(data['@type'], 'ProfilePage');
  assert.equal(data.mainEntity['@type'], 'Person');
 });
-test('sitemap contains only the canonical public URL', () => {
+test('sitemap contains both canonical public URLs', () => {
  const sitemap = read('public/sitemap.xml');
- assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]), ['https://bro-world.tech/']);
+ assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]), ['https://bro-world.tech/','https://bro-world.tech/en']);
  assert.ok(read('public/robots.txt').includes('Sitemap: https://bro-world.tech/sitemap.xml'));
 });
 test('verification file is retained and private routes use response noindex', () => {

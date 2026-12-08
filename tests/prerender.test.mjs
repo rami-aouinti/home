@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('build includes SSR and public hydration',()=>{
  assert.match(JSON.parse(read('package.json')).scripts.build,/vite build --ssr/);
- assert.match(read('src/main.tsx'),/hydrateRoot\(root,<App\/>\)/);
+ assert.ok(read('src/main.tsx').includes('hydrateRoot(root,<App lang={lang}/>)'));
  assert.match(read('src/entry-server.tsx'),/renderToString/);
 });
 test('private routes retain an isolated shell',()=>{
