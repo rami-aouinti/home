@@ -20,7 +20,24 @@ final readonly class RecruiterStore
   if (!in_array($locale,['de','en'],true)||($body['privacyAcknowledged']??false)!==true) { throw new \InvalidArgumentException('Language and privacy acknowledgement required'); }
   $this->db->insert('portfolio_contact',['id'=>bin2hex(random_bytes(16)),'name'=>$name,'email'=>$email,'company'=>$company,'message'=>$message,'locale'=>$locale,'status'=>'new','created_at'=>gmdate('Y-m-d H:i:s')]);
  }
- public function inbox(int $page): array { return $this->db->fetchAllAssociative('SELECT * FROM portfolio_contact ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET '.(($page-1)*50)); }
+ private function search(string $table,int $page,string $query,string $status,array $allowed,array $fields,string $order): array
+ {
+  $conditions=[]; $params=[];
+  if ($status!=='') { if (!in_array($status,$allowed,true)) { throw new \InvalidArgumentException('Invalid status filter'); } $conditions[]='status=?'; $params[]=$status; }
+  if ($query!=='') {
+   $query=$this->text($query,200,false);
+   $conditions[]='('.implode(' OR ',array_map(static fn(string $field): string => 'LOCATE(?, '.$field.')>0',$fields)).')';
+   foreach ($fields as $field) { $params[]=$query; }
+  }
+  $where=$conditions===[]?'':' WHERE '.implode(' AND ',$conditions);
+  $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM '.$table.$where,$params);
+  $items=$this->db->fetchAllAssociative('SELECT * FROM '.$table.$where.' ORDER BY '.$order.' DESC,id DESC LIMIT 50 OFFSET '.(($page-1)*50),$params);
+  return ['items'=>$items,'total'=>$total,'page'=>$page,'pageSize'=>50];
+ }
+ public function inbox(int $page,string $query='',string $status=''): array
+ {
+  return $this->search('portfolio_contact',$page,$query,$status,['new','read','archived'],['name','email','company','message'],'created_at');
+ }
  public function contactStatus(string $id,mixed $status): bool
  {
   if (!in_array($status,['new','read','archived'],true)) { throw new \InvalidArgumentException('Invalid status'); }
@@ -28,7 +45,23 @@ final readonly class RecruiterStore
   $this->db->update('portfolio_contact',['status'=>$status],['id'=>$id]); return true;
  }
  public function deleteContact(string $id): bool { return $this->db->delete('portfolio_contact',['id'=>$id])===1; }
- public function opportunities(int $page): array { return $this->db->fetchAllAssociative('SELECT * FROM portfolio_opportunity ORDER BY updated_at DESC,id DESC LIMIT 50 OFFSET '.(($page-1)*50)); }
+ public function opportunities(int $page,string $query='',string $status=''): array
+ {
+  return $this->search('portfolio_opportunity',$page,$query,$status,self::STATUSES,['company','role','notes'],'updated_at');
+ }
+ public function move(string $id,string $status,int $revision,int $actor): ?array
+ {
+  if (!in_array($status,self::STATUSES,true)||$revision<1) { throw new \InvalidArgumentException('Invalid stage or revision'); }
+  return $this->db->transactional(function () use ($id,$status,$revision,$actor): ?array {
+   $row=$this->db->fetchAssociative('SELECT * FROM portfolio_opportunity WHERE id=? FOR UPDATE',[$id]);
+   if ($row===false||(int)$row['revision']!==$revision) { return null; }
+   if ($row['status']===$status) { return $row; }
+   $now=gmdate('Y-m-d H:i:s');
+   $this->db->executeStatement('UPDATE portfolio_opportunity SET status=?,updated_at=?,revision=revision+1 WHERE id=? AND revision=?',[$status,$now,$id,$revision]);
+   $this->db->insert('portfolio_opportunity_event',['opportunity_id'=>$id,'status'=>$status,'actor_id'=>$actor,'created_at'=>$now]);
+   return $this->db->fetchAssociative('SELECT * FROM portfolio_opportunity WHERE id=?',[$id])?:null;
+  });
+ }
  public function saveOpportunity(?string $id,array $body,int $actor): ?array
  {
   $company=$this->text($body['company']??null,150); $role=$this->text($body['role']??null,200); $notes=$this->text($body['notes']??'',10000,false);
@@ -53,6 +86,6 @@ final readonly class RecruiterStore
  }
  public function stats(): array
  {
-  return ['inbox'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM portfolio_contact GROUP BY status'),'opportunities'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM portfolio_opportunity GROUP BY status'),'cvRequests'=>$this->db->fetchAllAssociative('SELECT locale,template,SUM(requests) AS total FROM portfolio_cv_requests WHERE day>=UTC_DATE()-INTERVAL 29 DAY GROUP BY locale,template')];
+  return ['inbox'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM portfolio_contact GROUP BY status'),'opportunities'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM portfolio_opportunity GROUP BY status'),'cvRequests'=>$this->db->fetchAllAssociative('SELECT locale,template,SUM(requests) AS total FROM portfolio_cv_requests WHERE day>=UTC_DATE()-INTERVAL 29 DAY GROUP BY locale,template'),'cvDaily'=>$this->db->fetchAllAssociative('SELECT day,SUM(requests) AS total FROM portfolio_cv_requests WHERE day>=UTC_DATE()-INTERVAL 29 DAY GROUP BY day ORDER BY day')];
  }
 }

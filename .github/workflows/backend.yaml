@@ -154,6 +154,10 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/opportunities/$OP/history" | jq -e '.items | length == 2'
           curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/stats" | jq -e '.cvRequests | length > 0'
           curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$CRM/inbox/$CONTACT"
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/opportunities?q=CI&status=interview" | jq -e '.total == 1 and (.items | length == 1)'
+          curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"offer","revision":2}' "$CRM/opportunities/$OP/stage" | jq -e '.status == "offer" and .revision == 3 and .notes == "Test"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"accepted","revision":2}' "$CRM/opportunities/$OP/stage")" = 409
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/stats" | jq -e '(.cvDaily | type == "array")'
           curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$CRM/opportunities/$OP"
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401

@@ -32,7 +32,11 @@ final readonly class RecruiterController
   } catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
  }
  #[Route('/api/v1/admin/recruiter/inbox',methods:['GET'])]
- public function inbox(Request $request): JsonResponse { return $this->json(['items'=>$this->store->inbox(max(1,min(1000,$request->query->getInt('page',1))))]); }
+ public function inbox(Request $request): JsonResponse
+ {
+  try { return $this->json($this->store->inbox(max(1,min(1000,$request->query->getInt('page',1))),$request->query->getString('q'),$request->query->getString('status'))); }
+  catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
+ }
  #[Route('/api/v1/admin/recruiter/inbox/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
  public function contactStatus(string $id,Request $request): JsonResponse
  {
@@ -42,7 +46,11 @@ final readonly class RecruiterController
  #[Route('/api/v1/admin/recruiter/inbox/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['DELETE'])]
  public function deleteContact(string $id): JsonResponse { return $this->store->deleteContact($id)?$this->json(['status'=>'deleted']):$this->json(['error'=>'Not found'],404); }
  #[Route('/api/v1/admin/recruiter/opportunities',methods:['GET'])]
- public function opportunities(Request $request): JsonResponse { return $this->json(['items'=>$this->store->opportunities(max(1,min(1000,$request->query->getInt('page',1))))]); }
+ public function opportunities(Request $request): JsonResponse
+ {
+  try { return $this->json($this->store->opportunities(max(1,min(1000,$request->query->getInt('page',1))),$request->query->getString('q'),$request->query->getString('status'))); }
+  catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
+ }
  #[Route('/api/v1/admin/recruiter/opportunities',methods:['POST'])]
  public function create(Request $request,#[CurrentUser] AdminUser $user): JsonResponse { return $this->save(null,$request,$user); }
  #[Route('/api/v1/admin/recruiter/opportunities/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
@@ -51,6 +59,16 @@ final readonly class RecruiterController
  {
   try { $item=$this->store->saveOpportunity($id,$this->body($request),$user->id); return $item===null?$this->json(['error'=>'Revision conflict'],409):$this->json($item,$id===null?201:200); }
   catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
+ }
+ #[Route('/api/v1/admin/recruiter/opportunities/{id}/stage',requirements:['id'=>'[a-f0-9]{32}'],methods:['PATCH'])]
+ public function move(string $id,Request $request,#[CurrentUser] AdminUser $user): JsonResponse
+ {
+  try {
+   $body=$this->body($request);
+   if (!is_string($body['status']??null)||!is_int($body['revision']??null)) { throw new \InvalidArgumentException('Status and revision required'); }
+   $item=$this->store->move($id,$body['status'],$body['revision'],$user->id);
+   return $item===null?$this->json(['error'=>'Revision conflict or missing opportunity'],409):$this->json($item);
+  } catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
  }
  #[Route('/api/v1/admin/recruiter/opportunities/{id}/history',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
  public function history(string $id): JsonResponse { return $this->json(['items'=>$this->store->history($id)]); }
