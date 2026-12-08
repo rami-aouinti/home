@@ -1,0 +1,2 @@
+# Public Portfolio Pro
+Public-only responsive navigation, active-section indicator, mobile menu, editorial hero and expertise grid, dynamic experience timeline and searchable technology cards, project covers (actual screenshots or explicitly decorative abstract illustration), gallery controls, translated expandable case studies and architecture, recruiter contact cards. CSS only; no new dependencies or database migrations. Existing static fallback and print content preserved. Availability and contacts still come from published profile. Browser visual checks and CI required.
