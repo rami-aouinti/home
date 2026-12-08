@@ -8,7 +8,7 @@ final readonly class CalendarStore
 {
  public function __construct(private Connection $db) {}
  private function normalize(array $r): array {
-  return ['id'=>$r['id'],'title'=>$r['title'],'description'=>$r['description'],'location'=>$r['location'],'category'=>$r['category'],'allDay'=>(bool)$r['all_day'],'startAt'=>$r['start_at']===null?null:str_replace(' ','T',$r['start_at']).'Z','endAt'=>$r['end_at']===null?null:str_replace(' ','T',$r['end_at']).'Z','startDate'=>$r['start_date'],'endDate'=>$r['end_date'],'revision'=>(int)$r['revision'],'seriesId'=>$r['series_id'],'reminderMinutes'=>$r['reminder_minutes']===null?null:(int)$r['reminder_minutes']];
+  return ['id'=>$r['id'],'title'=>$r['title'],'description'=>$r['description'],'location'=>$r['location'],'category'=>$r['category'],'allDay'=>(bool)$r['all_day'],'startAt'=>$r['start_at']===null?null:str_replace(' ','T',$r['start_at']).'Z','endAt'=>$r['end_at']===null?null:str_replace(' ','T',$r['end_at']).'Z','startDate'=>$r['start_date'],'endDate'=>$r['end_date'],'revision'=>(int)$r['revision'],'source'=>'calendar','opportunityId'=>$r['opportunity_id'],'seriesId'=>$r['series_id'],'reminderMinutes'=>$r['reminder_minutes']===null?null:(int)$r['reminder_minutes']];
  }
  public function list(int $owner,string $from,string $until,\DateTimeZone $zone): array {
   $a=new \DateTimeImmutable(EventRules::date($from),$zone);$b=new \DateTimeImmutable(EventRules::date($until),$zone);
@@ -18,8 +18,15 @@ final readonly class CalendarStore
   return ['items'=>array_map($this->normalize(...),array_slice($rows,0,500)),'truncated'=>count($rows)>500];
  }
  public function save(int $owner,?string $id,array $body,\DateTimeZone $zone): ?array {
-  $data=EventRules::event($body);$now=gmdate('Y-m-d H:i:s');
+  $data=EventRules::event($body);
+  if (array_key_exists('opportunityId',$body)) {
+   $op=$body['opportunityId'];
+   if ($op!==null&&(!is_string($op)||!preg_match('/^[a-f0-9]{32}$/D',$op)||$data['category']!=='career')) {throw new \InvalidArgumentException('Invalid interview association');}
+   $data['opportunity_id']=$op;
+  } elseif ($data['category']!=='career') {$data['opportunity_id']=null;}
+  $now=gmdate('Y-m-d H:i:s');
   return $this->db->transactional(function()use($owner,$id,$body,$data,$now,$zone):?array {
+   if (($data['opportunity_id']??null)!==null&&$this->db->fetchOne('SELECT id FROM portfolio_opportunity WHERE id=? FOR SHARE',[$data['opportunity_id']])===false) {throw new \InvalidArgumentException('Unknown recruiter opportunity');}
    if ($id===null) {
     $rows=EventAutomation::occurrences($data,$body,$zone);$series=count($rows)>1?bin2hex(random_bytes(16)):null;
     foreach ($rows as $row) {$key=bin2hex(random_bytes(16));$id??=$key;$this->db->insert('workspace_calendar_event',$row+['id'=>$key,'owner_id'=>$owner,'series_id'=>$series,'revision'=>1,'created_at'=>$now,'updated_at'=>$now]);}

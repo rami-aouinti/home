@@ -12,15 +12,17 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/api/v1/admin/workspace/calendar/events')]
 final readonly class CalendarController
 {
- public function __construct(private CalendarStore $store,private WorkspaceStore $workspace) {}
+ public function __construct(private CalendarStore $store,private WorkspaceStore $workspace,private \App\Calendar\Application\UnifiedSchedule $schedule) {}
  private function json(array $data,int $status=200): JsonResponse {return new JsonResponse($data,$status,['Cache-Control'=>'no-store']);}
  private function handle(callable $fn): JsonResponse {try {return $fn();}catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) {return $this->json(['error'=>'Invalid calendar request: '.$e->getMessage()],422);}}
  private function zone(AdminUser $user): \DateTimeZone {return new \DateTimeZone($this->workspace->preferences($user->id)['preferences']['timezone']);}
  private function body(Request $r): array {if (strlen($r->getContent())>24000) {throw new \InvalidArgumentException('Request too large');}return $r->toArray();}
  #[Route('',methods:['GET'])]
  public function list(Request $r,#[CurrentUser] AdminUser $user): JsonResponse {
-  return $this->handle(function()use($r,$user){$q=$r->query->all();$zone=new \DateTimeZone($this->workspace->preferences($user->id)['preferences']['timezone']);return $this->json($this->store->list($user->id,EventRules::date($q['from']??null),EventRules::date($q['until']??null),$zone));});
+  return $this->handle(function()use($r,$user){$q=$r->query->all();$zone=new \DateTimeZone($this->workspace->preferences($user->id)['preferences']['timezone']);return $this->json($this->schedule->read($user->id,EventRules::date($q['from']??null),EventRules::date($q['until']??null),$zone));});
  }
+ #[Route('/opportunities',methods:['GET'])]
+ public function opportunities(Request $r,#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(fn()=>$this->json(['items'=>$this->schedule->opportunities($r->query->getString('q',''))]));}
  #[Route('',methods:['POST'])]
  public function create(Request $r,#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(fn()=>$this->json($this->store->save($user->id,null,$this->body($r),$this->zone($user))??[],201));}
  #[Route('/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
