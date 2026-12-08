@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {candidates,eventOnDay,weekStart} from '../src/apps/workspace/calendar-time.mjs';
+test('Berlin winter and summer conversions',()=>{assert.deepEqual(candidates('2026-12-08T10:00','Europe/Berlin'),['2026-12-08T09:00:00Z']);assert.deepEqual(candidates('2026-07-08T10:00','Europe/Berlin'),['2026-07-08T08:00:00Z'])});
+test('DST gap and overlap',()=>{assert.deepEqual(candidates('2026-03-29T02:30','Europe/Berlin'),[]);assert.deepEqual(candidates('2026-10-25T02:30','Europe/Berlin'),['2026-10-25T00:30:00Z','2026-10-25T01:30:00Z'])});
+test('exclusive end and Monday week',()=>{assert.equal(weekStart('2026-12-06'),'2026-11-30');assert.equal(eventOnDay({allDay:true,startDate:'2026-12-01',endDate:'2026-12-03'},'2026-12-03','Europe/Berlin'),false);assert.equal(eventOnDay({allDay:false,startAt:'2026-12-01T22:00:00Z',endAt:'2026-12-01T23:00:00Z'},'2026-12-02','Europe/Berlin'),false)});

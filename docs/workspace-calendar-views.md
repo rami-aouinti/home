@@ -1,0 +1,2 @@
+# Calendar views 03B
+Month grid (six weeks), week columns, day view and chronological agenda. Date navigation, category filter, quick add on date, overflow links and selected-day list. Local time editor uses Intl timezone conversion, rejects DST gaps and requires explicit UTC occurrence for overlaps; existing instant preserved if unchanged. API remains UTC/exclusive-end. Week/day views are event lists, not hourly time grids. No new dependencies or migration. Tests cover Berlin DST and exclusive ends. Browser and CI validation pending.
