@@ -1,0 +1,2 @@
+# Task experience 02D
+Quick capture, native modal side drawer with Escape and discard confirmation, accessible table, per-page selection and sequential bulk stage changes (not atomic; partial success reported), server-side allowlisted sorting, filter reset and card checklist progress. No new dependencies or schema migration. Existing task revisions and recurrence behavior apply to bulk updates. Writes serialized within a mounted TaskManager instance. UI remains paginated; browser validation and CI pending. Bulk does not delete data. No permanent scheduler installed.

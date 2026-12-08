@@ -49,9 +49,16 @@ final readonly class TaskStore
    if ($due==='none') { $where[]='t.due_date IS NULL'; }
    else { $where[]='t.due_date'.match($due){'today'=>'=','upcoming'=>'>','overdue'=>'<'}.'?';$params[]=$date; }
   }
+  $order=match($filters['sort']??'updated') {
+   'updated'=>'t.updated_at DESC,t.id DESC',
+   'due'=>'t.due_date IS NULL,t.due_date ASC,t.id ASC',
+   'priority'=>"FIELD(t.priority,'urgent','high','normal','low'),t.id ASC",
+   'title'=>'t.title ASC,t.id ASC',
+   default=>throw new \InvalidArgumentException('Invalid sort')
+  };
   $condition=implode(' AND ',$where);
   $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM workspace_task t WHERE '.$condition,$params);
-  $items=$this->db->fetchAllAssociative("SELECT t.id,t.project_id,t.title,t.description,t.status,t.priority,t.due_date,t.revision,t.updated_at,t.checklist,t.labels,t.recurrence,t.reminder_days,t.next_task_id,p.name AS project_name FROM workspace_task t LEFT JOIN workspace_project p ON p.owner_id=t.owner_id AND p.id=t.project_id WHERE ".$condition." ORDER BY t.updated_at DESC,t.id DESC LIMIT 50 OFFSET ".(($page-1)*50),$params);
+  $items=$this->db->fetchAllAssociative("SELECT t.id,t.project_id,t.title,t.description,t.status,t.priority,t.due_date,t.revision,t.updated_at,t.checklist,t.labels,t.recurrence,t.reminder_days,t.next_task_id,p.name AS project_name FROM workspace_task t LEFT JOIN workspace_project p ON p.owner_id=t.owner_id AND p.id=t.project_id WHERE ".$condition." ORDER BY ".$order." LIMIT 50 OFFSET ".(($page-1)*50),$params);
   return ['items'=>array_map($this->decode(...),$items),'total'=>$total,'page'=>$page,'pageSize'=>50];
  }
  private function find(int $owner,string $id): ?array
