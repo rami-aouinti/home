@@ -6,7 +6,7 @@ import {useState,useEffect} from 'react';
 import {jobs,skills} from '../resume';
 import {profile as fallbackProfile} from '../profile';
 import type {Translate} from './Branding';
-export function RecruiterTools({t,lang}:{t:Translate,lang:number}){
+export function RecruiterTools({t,lang,profile=fallbackProfile}:{t:Translate;lang:number;profile?:PublicProfile}){
  const [status,setStatus]=useState('');
  const [contactEnabled,setContactEnabled]=useState(false);
  useEffect(()=>{let active=true;request<{enabled:boolean}>('/contact/status').then(x=>{if(active)setContactEnabled(x.enabled===true)}).catch(()=>{});return()=>{active=false}},[]);
