@@ -19,6 +19,8 @@ final readonly class CvController
  public function generate(string $locale,string $template,#[CurrentUser] AdminUser $user): JsonResponse { return $this->json($this->cv->generate($locale,$template,$user->id),201); }
  #[Route('/api/v1/admin/cv',methods:['GET'])]
  public function history(): JsonResponse { return $this->json(['items'=>$this->cv->history()]); }
+ #[Route('/api/v1/admin/cv/workspace',methods:['GET'])]
+ public function workspace(): JsonResponse { return $this->json($this->cv->workspace()); }
  #[Route('/api/v1/admin/cv/{id}/publish',requirements:['id'=>'[a-f0-9]{32}'],methods:['POST'])]
  public function publish(string $id): JsonResponse { return $this->cv->publish($id)?$this->json(['status'=>'published']):$this->json(['error'=>'Not found'],404); }
  #[Route('/api/v1/admin/cv/{locale}/{template}/publication',requirements:['locale'=>'de|en','template'=>'premium|ats'],methods:['DELETE'])]
