@@ -53,6 +53,16 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"wrong"}' "$URL/login")" = 401
           TOKEN=$(curl -fsS -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"ci-only-password-123"}' "$URL/login" | jq -er .accessToken)
           curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/me" | jq -e '.roles | index("ROLE_ADMIN") != null'
+          WORKSPACE="$URL/workspace"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$WORKSPACE")" = 401
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq -e '.settings.revision == 0 and (.modules | length == 13)'
+          PREF=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq '.settings | .preferences.theme="light"')
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$PREF" "$WORKSPACE/preferences" | jq -e '.revision == 1 and .preferences.theme == "light"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$PREF" "$WORKSPACE/preferences")" = 409
+          NOTE=$(curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications/test" | jq -er .id)
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications" | jq -e '.unread == 1'
+          curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications/$NOTE/read"
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications" | jq -e '.unread == 0'
           PROFILE="$URL/profile/en"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$PROFILE")" = 401
           DRAFT=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$PROFILE")

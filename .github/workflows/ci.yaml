@@ -24,6 +24,8 @@ jobs:
           curl -fsS http://127.0.0.1:8188/healthz
           curl -fsS http://127.0.0.1:8188/admin >/dev/null
           curl -fsS http://127.0.0.1:8188/admin/ >/dev/null
+          curl -fsS http://127.0.0.1:8188/workspace >/dev/null
+          curl -fsS http://127.0.0.1:8188/workspace/ >/dev/null
           curl -fsS http://127.0.0.1:8188/ | grep -q 'Rami Aouinti'
           curl -fsS http://127.0.0.1:8188/cv-de.html | grep -q 'Berufserfahrung'
           curl -fsS http://127.0.0.1:8188/cv-en.html | grep -q 'Professional experience'
