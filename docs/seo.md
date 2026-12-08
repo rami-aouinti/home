@@ -1,2 +1,4 @@
 # Home SEO
 German: https://bro-world.tech/ (default). English: https://bro-world.tech/en. Both are prerendered and have reciprocal hreflang, self-canonicals and sitemap entries. Language navigation uses normal links. French is not yet supported; do not advertise untranslated URLs. Admin/workspace remain noindex and use a separate shell. Public HTML is generated from static fallback data; API content loads after hydration. Submit sitemap.xml in Search Console. Verify both URLs and private route headers after deployment.
+
+Social preview PNGs are generated at build time from the public portrait, 1200×630 in DE and EN. Test both pages and images after deploy. Printable CV routes are noindex to avoid duplicate results. Native sharing falls back to copying the canonical locale URL; LinkedIn and WhatsApp links are user-initiated, with no tracking SDK.

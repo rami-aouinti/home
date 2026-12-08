@@ -4,7 +4,7 @@ const file=new URL('../dist/index.html',import.meta.url);
 const template=await readFile(file,'utf8');
 const marker='<div id="root"></div>';
 if(!template.includes(marker))throw new Error('Missing prerender root');
-const privateShell=template.replace('content="index,follow"','content="noindex,nofollow"').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,'').replace(/<link rel="(?:canonical|alternate)"[^>]*>/g,'');
+const privateShell=template.replace(/<meta (?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>/g,'').replace('content="index,follow"','content="noindex,nofollow"').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,'').replace(/<link rel="(?:canonical|alternate)"[^>]*>/g,'');
 await writeFile(new URL('../dist/private-shell.html',import.meta.url),privateShell);
 for(const [lang,output,heading] of [[0,'index.html','Berufserfahrung'],[1,'en.html','Professional experience']]){
  let page=template;
@@ -13,6 +13,11 @@ for(const [lang,output,heading] of [[0,'index.html','Berufserfahrung'],[1,'en.ht
    .replaceAll('Rami Aouinti | PHP &amp; Symfony Backend Entwickler in Köln','Rami Aouinti | PHP &amp; Symfony Backend Developer in Cologne')
    .replaceAll('Rami Aouinti – PHP und Symfony Backend Entwickler in Köln. Berufserfahrung, REST APIs, Microservices, E-Commerce, ERP/PIM und Softwareprojekte.','Rami Aouinti – PHP and Symfony backend developer in Cologne. Professional experience, REST APIs, microservices, e-commerce, ERP/PIM and software projects.')
    .replace('content="de_DE"','content="en_GB"')
+   .replace('property="og:locale:alternate" content="en_GB"','property="og:locale:alternate" content="de_DE"')
+   .replaceAll('/social/portfolio-de.png','/social/portfolio-en.png')
+   .replaceAll('Rami Aouinti – PHP und Symfony Backend Entwickler"','Rami Aouinti – PHP and Symfony Backend Developer"')
+   .replace('"inLanguage": "de"','"inLanguage": "en"')
+   .replace('https://bro-world.tech/#profile','https://bro-world.tech/en#profile')
    .replace('rel="canonical" href="https://bro-world.tech/"','rel="canonical" href="https://bro-world.tech/en"')
    .replace('property="og:url" content="https://bro-world.tech/"','property="og:url" content="https://bro-world.tech/en"')
    .replace('"url": "https://bro-world.tech/",','"url": "https://bro-world.tech/en",');

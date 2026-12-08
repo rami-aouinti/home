@@ -8,3 +8,5 @@
 /* Language links remain crawlable while retaining the existing switch styling. */
 .language-switch a{display:inline-flex;align-items:center;justify-content:center;padding:.35rem .55rem;border-radius:.45rem;text-decoration:none;color:inherit;font:inherit}
 .language-switch a[aria-current="page"]{background:var(--accent,#2563eb);color:#fff}
+
+.social-share{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.social-share a,.social-share button{border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--fg);background:var(--card);font:inherit;text-decoration:none}.social-share a:hover,.social-share button:hover{border-color:var(--accent)}
