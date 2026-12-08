@@ -8,7 +8,7 @@ final readonly class TaskStore
  public function __construct(private Connection $db) {}
  public function projects(int $owner): array
  {
-  return $this->db->fetchAllAssociative("SELECT p.id,p.name,p.description,p.color,p.revision,p.updated_at,COUNT(t.id) AS total,COALESCE(SUM(t.status='done'),0) AS completed FROM workspace_project p LEFT JOIN workspace_task t ON t.owner_id=p.owner_id AND t.project_id=p.id WHERE p.owner_id=? GROUP BY p.id,p.name,p.description,p.color,p.revision,p.updated_at ORDER BY p.name,p.id",[$owner]);
+  return $this->db->fetchAllAssociative("SELECT p.id,p.name,p.description,p.color,p.revision,p.updated_at,p.archived_at,COUNT(t.id) AS total,COALESCE(SUM(t.status='done'),0) AS completed FROM workspace_project p LEFT JOIN workspace_task t ON t.owner_id=p.owner_id AND t.project_id=p.id WHERE p.owner_id=? GROUP BY p.id,p.name,p.description,p.color,p.revision,p.updated_at,p.archived_at ORDER BY p.archived_at IS NOT NULL,p.name,p.id",[$owner]);
  }
  public function saveProject(int $owner,?string $id,array $body): ?array
  {
@@ -18,7 +18,16 @@ final readonly class TaskStore
    $rev=TaskRules::revision($body['revision']??null);
    if ($this->db->executeStatement('UPDATE workspace_project SET name=?,description=?,color=?,updated_at=?,revision=revision+1 WHERE owner_id=? AND id=? AND revision=?',[$data['name'],$data['description'],$data['color'],$now,$owner,$id,$rev])!==1) { return null; }
   }
-  return $this->db->fetchAssociative('SELECT id,name,description,color,revision,updated_at FROM workspace_project WHERE owner_id=? AND id=?',[$owner,$id])?:null;
+  return $this->db->fetchAssociative('SELECT id,name,description,color,revision,updated_at,archived_at FROM workspace_project WHERE owner_id=? AND id=?',[$owner,$id])?:null;
+ }
+ public function archiveProject(int $owner,string $id,int $revision,bool $archive): bool
+ {
+  return $this->db->executeStatement('UPDATE workspace_project SET archived_at=?,updated_at=UTC_TIMESTAMP(),revision=revision+1 WHERE owner_id=? AND id=? AND revision=?',[$archive?gmdate('Y-m-d H:i:s'):null,$owner,$id,$revision])===1;
+ }
+ private function decode(array $row): array
+ {
+  foreach (['checklist','labels'] as $key) { $row[$key]=$row[$key]===null?[]:json_decode($row[$key],true,512,JSON_THROW_ON_ERROR); }
+  return $row;
  }
  public function list(int $owner,array $filters,int $page): array
  {
@@ -28,14 +37,25 @@ final readonly class TaskStore
   }
   $project=$filters['project']??'';if ($project!=='') { $where[]='t.project_id=?';$params[]=TaskRules::id($project); }
   $q=TaskRules::text($filters['q']??'',200);if ($q!=='') { $where[]='(LOCATE(?,t.title)>0 OR LOCATE(?,t.description)>0)';$params[]=$q;$params[]=$q; }
+  $archive=$filters['archive']??'active';
+  if (!in_array($archive,['active','archived','all'],true)) { throw new \InvalidArgumentException('Invalid archive filter'); }
+  if ($archive!=='all') { $where[]='EXISTS (SELECT 1 FROM workspace_project p2 WHERE p2.owner_id=t.owner_id AND p2.id=t.project_id AND p2.archived_at IS NOT NULL)'.($archive==='active'?'=0':'=1'); }
+  $label=$filters['label']??'';if ($label!=='') { $where[]='JSON_CONTAINS(t.labels,JSON_QUOTE(?))';$params[]=TaskRules::text($label,40,true); }
+  $due=$filters['due']??'';
+  if ($due!=='') {
+   $date=TaskRules::date($filters['date']??null);if ($date===null||!in_array($due,['today','upcoming','overdue','none'],true)) { throw new \InvalidArgumentException('Invalid deadline filter'); }
+   $where[]="t.status<>'done'";
+   if ($due==='none') { $where[]='t.due_date IS NULL'; }
+   else { $where[]='t.due_date'.match($due){'today'=>'=','upcoming'=>'>','overdue'=>'<'}.'?';$params[]=$date; }
+  }
   $condition=implode(' AND ',$where);
   $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM workspace_task t WHERE '.$condition,$params);
-  $items=$this->db->fetchAllAssociative("SELECT t.id,t.project_id,t.title,t.description,t.status,t.priority,t.due_date,t.revision,t.updated_at,p.name AS project_name FROM workspace_task t LEFT JOIN workspace_project p ON p.owner_id=t.owner_id AND p.id=t.project_id WHERE ".$condition." ORDER BY t.updated_at DESC,t.id DESC LIMIT 50 OFFSET ".(($page-1)*50),$params);
-  return ['items'=>$items,'total'=>$total,'page'=>$page,'pageSize'=>50];
+  $items=$this->db->fetchAllAssociative("SELECT t.id,t.project_id,t.title,t.description,t.status,t.priority,t.due_date,t.revision,t.updated_at,t.checklist,t.labels,p.name AS project_name FROM workspace_task t LEFT JOIN workspace_project p ON p.owner_id=t.owner_id AND p.id=t.project_id WHERE ".$condition." ORDER BY t.updated_at DESC,t.id DESC LIMIT 50 OFFSET ".(($page-1)*50),$params);
+  return ['items'=>array_map($this->decode(...),$items),'total'=>$total,'page'=>$page,'pageSize'=>50];
  }
  private function find(int $owner,string $id): ?array
  {
-  return $this->db->fetchAssociative('SELECT id,project_id,title,description,status,priority,due_date,revision,updated_at FROM workspace_task WHERE owner_id=? AND id=?',[$owner,$id])?:null;
+  $row=$this->db->fetchAssociative('SELECT id,project_id,title,description,status,priority,due_date,revision,updated_at,checklist,labels FROM workspace_task WHERE owner_id=? AND id=?',[$owner,$id]);return $row===false?null:$this->decode($row);
  }
  private function event(int $owner,string $id,string $event,string $status): void
  {
@@ -44,6 +64,7 @@ final readonly class TaskStore
  public function save(int $owner,?string $id,array $body): ?array
  {
   $data=TaskRules::task($body);
+  foreach (['checklist','labels'] as $field) { if (array_key_exists($field,$body)) { $data[$field]=json_encode(TaskRules::$field($body[$field]),JSON_THROW_ON_ERROR); } }
   return $this->db->transactional(function () use ($owner,$id,$body,$data): ?array {
    if ($data['project_id']!==null&&$this->db->fetchOne('SELECT id FROM workspace_project WHERE owner_id=? AND id=?',[$owner,$data['project_id']])===false) { throw new \InvalidArgumentException('Unknown project'); }
    $now=gmdate('Y-m-d H:i:s');
@@ -79,7 +100,8 @@ final readonly class TaskStore
  public function delete(int $owner,string $id,int $revision): bool { return $this->db->delete('workspace_task',['owner_id'=>$owner,'id'=>$id,'revision'=>$revision])===1; }
  public function dashboard(int $owner,string $date,string $from,string $until): array
  {
-  $counts=$this->db->fetchAssociative("SELECT COUNT(*) AS total,COALESCE(SUM(status<>'done'),0) AS open,COALESCE(SUM(status<>'done' AND due_date<?),0) AS overdue,COALESCE(SUM(status<>'done' AND due_date=?),0) AS dueToday,COALESCE(SUM(completed_at>=? AND completed_at<?),0) AS completedToday FROM workspace_task WHERE owner_id=?",[$date,$date,$from,$until,$owner]);
-  return ['counts'=>array_map('intval',$counts?:[]),'upcoming'=>$this->db->fetchAllAssociative("SELECT id,title,status,priority,due_date FROM workspace_task WHERE owner_id=? AND status<>'done' AND due_date IS NOT NULL ORDER BY due_date,id LIMIT 6",[$owner])];
+  $active=' AND NOT EXISTS (SELECT 1 FROM workspace_project p WHERE p.owner_id=workspace_task.owner_id AND p.id=workspace_task.project_id AND p.archived_at IS NOT NULL)';
+  $counts=$this->db->fetchAssociative("SELECT COUNT(*) AS total,COALESCE(SUM(status<>'done'),0) AS open,COALESCE(SUM(status<>'done' AND due_date<?),0) AS overdue,COALESCE(SUM(status<>'done' AND due_date=?),0) AS dueToday,COALESCE(SUM(completed_at>=? AND completed_at<?),0) AS completedToday FROM workspace_task WHERE owner_id=?".$active,[$date,$date,$from,$until,$owner]);
+  return ['counts'=>array_map('intval',$counts?:[]),'upcoming'=>$this->db->fetchAllAssociative("SELECT id,title,status,priority,due_date FROM workspace_task WHERE owner_id=? AND status<>'done' AND due_date IS NOT NULL".$active." ORDER BY due_date,id LIMIT 6",[$owner])];
  }
 }

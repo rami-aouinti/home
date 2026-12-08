@@ -78,7 +78,13 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"todo","revision":1}' "$TASKS/$TASK/stage")" = 409
           curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS/$TASK/history" | jq -e '.items | length == 2'
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq -e '.mission.sections.tasks.counts.completedToday == 1'
-          curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$TASKS/$TASK"
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$(jq -nc --arg p "$PROJ" '{title:"CI task",status:"done",priority:"high",projectId:$p,revision:2,checklist:[{title:"Verify",done:true}],labels:["CI"]}')" "$TASKS/$TASK" | jq -e '.revision == 3 and .checklist[0].done and .labels == ["CI"]'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS?label=CI" | jq -e '.total == 1'
+          curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":1,"archived":true}' "$WORKSPACE/projects/$PROJ/archive"
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS" | jq -e '.total == 0'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS?archive=archived" | jq -e '.total == 1'
+          curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2,"archived":false}' "$WORKSPACE/projects/$PROJ/archive"
+          curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":3}' "$TASKS/$TASK"
           PROFILE="$URL/profile/en"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$PROFILE")" = 401
           DRAFT=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$PROFILE")

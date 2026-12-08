@@ -26,6 +26,23 @@ final class TaskRules
   [$y,$m,$d]=array_map('intval',explode('-',$v));
   if ($y<1000||!checkdate($m,$d,$y)) { throw new \InvalidArgumentException('Invalid date'); }return $v;
  }
+ public static function checklist(mixed $value): array
+ {
+  if (!is_array($value)||!array_is_list($value)||count($value)>50) { throw new \InvalidArgumentException('Invalid checklist'); }
+  $result=[];$seen=[];
+  foreach ($value as $item) {
+   if (!is_array($item)||!is_bool($item['done']??null)) { throw new \InvalidArgumentException('Invalid checklist item'); }
+   $id=self::id($item['id']??null)??bin2hex(random_bytes(16));
+   if (isset($seen[$id])) { throw new \InvalidArgumentException('Duplicate checklist item'); }
+   $seen[$id]=true;$result[]=['id'=>$id,'title'=>self::text($item['title']??null,200,true),'done'=>$item['done']];
+  }
+  return $result;
+ }
+ public static function labels(mixed $value): array
+ {
+  if (!is_array($value)||!array_is_list($value)||count($value)>12) { throw new \InvalidArgumentException('Invalid labels'); }
+  return array_values(array_unique(array_map(static fn($v)=>self::text($v,40,true),$value)));
+ }
  public static function task(array $b): array
  {
   if (!in_array($b['status']??null,self::STATUSES,true)||!in_array($b['priority']??null,self::PRIORITIES,true)) { throw new \InvalidArgumentException('Invalid status or priority'); }
