@@ -12,7 +12,7 @@ final class PortfolioController
  #[Route('/health/ready', methods: ['GET'])]
  public function ready(Connection $db): JsonResponse
  {
-  try { foreach (['portfolio_profile','portfolio_profile_draft','portfolio_admin','portfolio_admin_token','portfolio_career','portfolio_technology','portfolio_project','portfolio_translation','portfolio_media','portfolio_cv','portfolio_cv_publication','portfolio_contact','portfolio_opportunity','portfolio_cv_requests','workspace_preferences','workspace_notification'] as $table) { $db->executeQuery('SELECT 1 FROM '.$table.' LIMIT 1')->free(); } return new JsonResponse(['status'=>'up']); }
+  try { foreach (['portfolio_profile','portfolio_profile_draft','portfolio_admin','portfolio_admin_token','portfolio_career','portfolio_technology','portfolio_project','portfolio_translation','portfolio_media','portfolio_cv','portfolio_cv_publication','portfolio_contact','portfolio_opportunity','portfolio_cv_requests','workspace_preferences','workspace_notification','workspace_security_audit'] as $table) { $db->executeQuery('SELECT 1 FROM '.$table.' LIMIT 1')->free(); } return new JsonResponse(['status'=>'up']); }
   catch (\Throwable) { return new JsonResponse(['status'=>'unavailable'],503); }
  }
  #[Route('/api/v1/profile/{locale}', requirements: ['locale'=>'de|en'], methods: ['GET'])]

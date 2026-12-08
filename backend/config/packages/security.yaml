@@ -15,4 +15,5 @@ security:
         token_handler: App\Security\AdminTokenHandler
   access_control:
     - { path: '^/api/v1/admin/login$', roles: PUBLIC_ACCESS }
+    - { path: '^/api/v1/admin/workspace(?:/|$)', roles: ROLE_WORKSPACE }
     - { path: '^/api/v1/admin(?:/|$)', roles: ROLE_ADMIN }

@@ -11,9 +11,9 @@ final readonly class AdminProvider implements UserProviderInterface
  public function __construct(private Connection $db) {}
  public function loadUserByIdentifier(string $identifier): AdminUser
  {
-  $row=$this->db->fetchAssociative('SELECT id, email, password_hash FROM portfolio_admin WHERE email = ? AND enabled = 1', [strtolower(trim($identifier))]);
+  $row=$this->db->fetchAssociative('SELECT id, email, password_hash, workspace_enabled FROM portfolio_admin WHERE email = ? AND enabled = 1', [strtolower(trim($identifier))]);
   if ($row === false) { throw new UserNotFoundException(); }
-  return new AdminUser((int)$row['id'], $row['email'], $row['password_hash']);
+  return new AdminUser((int)$row['id'], $row['email'], $row['password_hash'],(bool)$row['workspace_enabled']);
  }
  public function refreshUser(UserInterface $user): UserInterface
  {
