@@ -8,7 +8,7 @@ final class ModuleCatalog
   ['id'=>'career','title'=>'Career Hub','description'=>'Existing recruiter CRM and applications','state'=>'active'],
   ['id'=>'portfolio','title'=>'Portfolio Studio','description'=>'Manage published professional content','state'=>'active'],
   ['id'=>'settings','title'=>'Control Center','description'=>'Workspace preferences and notifications','state'=>'active'],
-  ['id'=>'tasks','title'=>'Tasks & Projects','description'=>'Projects, priorities and deadlines','state'=>'planned'],
+  ['id'=>'tasks','title'=>'Tasks & Projects','description'=>'Projects, priorities and deadlines','state'=>'active'],
   ['id'=>'calendar','title'=>'Calendar','description'=>'Appointments and reminders','state'=>'planned'],
   ['id'=>'documents','title'=>'Document Vault','description'=>'Private documents and versions','state'=>'planned'],
   ['id'=>'knowledge','title'=>'Knowledge Studio','description'=>'Notes and technical documentation','state'=>'planned'],

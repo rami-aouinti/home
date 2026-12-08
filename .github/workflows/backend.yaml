@@ -69,6 +69,16 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications" | jq -e '.unread == 1'
           curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications/$NOTE/read"
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications" | jq -e '.unread == 0'
+          TASKS="$WORKSPACE/tasks"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$TASKS")" = 401
+          PROJ=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"CI project","description":"","color":"mint"}' "$WORKSPACE/projects" | jq -er .id)
+          TASK=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$(jq -nc --arg p "$PROJ" '{title:"CI task",status:"todo",priority:"high",projectId:$p,dueDate:"2027-01-01"}')" "$TASKS" | jq -er .id)
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS?status=todo&q=CI" | jq -e --arg id "$TASK" '.total == 1 and .items[0].id == $id'
+          curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"done","revision":1}' "$TASKS/$TASK/stage" | jq -e '.status == "done" and .revision == 2'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"todo","revision":1}' "$TASKS/$TASK/stage")" = 409
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS/$TASK/history" | jq -e '.items | length == 2'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq -e '.mission.sections.tasks.counts.completedToday == 1'
+          curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$TASKS/$TASK"
           PROFILE="$URL/profile/en"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$PROFILE")" = 401
           DRAFT=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$PROFILE")

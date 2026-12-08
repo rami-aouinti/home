@@ -5,3 +5,7 @@ controllers:
 workspace_controllers:
   resource: '../src/Workspace/Presentation/Http/'
   type: attribute
+
+task_controllers:
+  resource: '../src/Task/Presentation/Http/'
+  type: attribute
