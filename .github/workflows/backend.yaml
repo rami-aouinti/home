@@ -62,8 +62,8 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/security" | jq -e '[.audit[].event] | index("sessions.revoked") != null'
           test "$(curl -s -o /dev/null -w '%{http_code}' "$WORKSPACE")" = 401
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq -e '.settings.revision == 0 and (.modules | length == 13)'
-          PREF=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq '.settings | .preferences.theme="light"')
-          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$PREF" "$WORKSPACE/preferences" | jq -e '.revision == 1 and .preferences.theme == "light"'
+          PREF=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq '.settings | .preferences.theme="light" | .preferences.sidebar="collapsed" | .preferences.accent="violet" | .preferences.widgets=["activity","metrics"]')
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$PREF" "$WORKSPACE/preferences" | jq -e '.revision == 1 and .preferences.theme == "light" and .preferences.sidebar == "collapsed" and .preferences.accent == "violet" and .preferences.widgets == ["activity","metrics"]'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$PREF" "$WORKSPACE/preferences")" = 409
           NOTE=$(curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications/test" | jq -er .id)
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/notifications" | jq -e '.unread == 1'

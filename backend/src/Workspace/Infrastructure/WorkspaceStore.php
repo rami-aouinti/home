@@ -9,7 +9,7 @@ final readonly class WorkspaceStore
  public function preferences(int $owner): array
  {
   $row=$this->db->fetchAssociative('SELECT payload,revision FROM workspace_preferences WHERE owner_id=?',[$owner]);
-  return $row===false?['preferences'=>Preferences::DEFAULTS,'revision'=>0]:['preferences'=>json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),'revision'=>(int)$row['revision']];
+  return $row===false?['preferences'=>Preferences::DEFAULTS,'revision'=>0]:['preferences'=>(json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR)+Preferences::DEFAULTS),'revision'=>(int)$row['revision']];
  }
  public function save(int $owner,int $revision,array $preferences): ?array
  {
