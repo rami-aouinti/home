@@ -1,2 +1,5 @@
 # SEO & Analytics Studio
 Authenticated Workspace module registered in Symfony ModuleCatalog. Frontend and backend images must both be updated. No database migration. The audit uses same-origin public GET/HEAD requests, no bearer token, and checks initial HTML, private response headers, sitemap, robots, verification and social assets. Results are local to the open workspace and are not persisted. Google reporting APIs are not connected; unavailable values are shown as dashes and links open official dashboards. No Google script is loaded by the workspace. Future work: backend-only reporting credentials, least-privilege scopes, cached aggregate reports and history.
+
+## Audit history
+The authenticated GET/POST /api/v1/admin/workspace/seo/audits endpoint persists browser-reported results, not independently verified server audits. Server validates the fixed 25-check schema, timestamps writes, scopes queries to the signed-in owner, and keeps 50 recent results. The UI compares each selected report against its previous report. No public submissions or Google credentials. Deploy migration Version20261208210000 using the existing backend deployment script.
