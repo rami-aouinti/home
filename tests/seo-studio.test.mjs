@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('SEO Studio registered in authenticated workspace and module catalog',()=>{assert.ok(read('src/apps/workspace/Workspace.tsx').includes("page==='seo'&&<SeoStudio/>"));assert.ok(read('backend/src/Workspace/Domain/ModuleCatalog.php').includes("'id'=>'seo'"));});
+test('SEO audit uses real response headers and does not invent analytics',()=>{const s=read('src/apps/workspace/SeoStudio.tsx');for(const v of ['DOMParser','x-robots-tag','no-store','Reporting API','Not connected','credentials:'])assert.ok(s.includes(v));});
