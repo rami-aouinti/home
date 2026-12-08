@@ -14,12 +14,13 @@ final class ProfileValidator
    if (!isset($errors[$key]) && !preg_match('~^/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.[A-Za-z0-9]+$~D',$body[$key])) { $errors[$key]='Use a local asset path'; }
   }
   if (!isset($errors['githubUrl'])&&!preg_match('~^https://github\.com/[A-Za-z0-9-]{1,39}/?$~D',$body['githubUrl'])) { $errors['githubUrl']='Use a GitHub profile URL'; }
-  return $errors;
+  return $errors+ContactSettings::errors($body['contact']??null);
  }
  public function normalize(array $body): array
  {
   $result=[];
   foreach (['name','headline','summary','portraitUrl','resumeUrl','githubUrl'] as $key) { $result[$key]=trim($body[$key]); }
+  $result['contact']=ContactSettings::normalize($body['contact']);
   return $result;
  }
 }

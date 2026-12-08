@@ -1,3 +1,12 @@
-import {contact} from '../contact';
+import {emptyContact} from '../profile';
+import type {ContactSettings} from '../profile';
 import type {Translate} from './Branding';
-export function ContactLinks({t,compact=false}:{t:Translate;compact?:boolean}){return <div className={'contact-links'+(compact?' compact':'')}><a href={'mailto:'+contact.email}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><span><small>{t('E-Mail','Email')}</small><strong>{contact.email}</strong></span></a><a href={'tel:'+contact.phone}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M6 3H3v4c0 8 6 14 14 14h4v-4l-5-3-2 2c-3-1-5-3-6-6l2-2-3-5Z" strokeLinejoin="round"/></svg><span><small>{t('Telefon','Phone')}</small><strong>{contact.phoneDisplay}</strong></span></a></div>}
+export function ContactLinks({t,compact=false,settings=emptyContact}:{t:Translate;compact?:boolean;settings?:ContactSettings}){
+ const links=[{show:settings.showEmail&&!!settings.email,href:'mailto:'+settings.email,label:t('E-Mail','Email'),value:settings.email},{show:settings.showPhone&&!!settings.phone,href:'tel:'+settings.phone,label:t('Telefon','Phone'),value:settings.phone},{show:!!settings.linkedinUrl,href:settings.linkedinUrl,label:'LinkedIn',value:t('Profil ansehen','View profile')},{show:!!settings.websiteUrl,href:settings.websiteUrl,label:'Website',value:t('Website besuchen','Visit website')}].filter(x=>x.show);
+ return links.length?<div className={'contact-links'+(compact?' compact':'')}>{links.map(x=><a key={x.label} href={x.href}><span><small>{x.label}</small><strong>{x.value}</strong></span></a>)}</div>:null;
+}
+export function WorkPreferences({t,settings=emptyContact}:{t:Translate;settings?:ContactSettings}){
+ const status={unspecified:'',available:t('Verfügbar','Available'),open:t('Offen für Angebote','Open to opportunities'),unavailable:t('Derzeit nicht verfügbar','Currently unavailable')}[settings.availability];
+ const modes:Record<string,string>={remote:'Remote',hybrid:'Hybrid',onsite:t('Vor Ort','On-site')};
+ return status||settings.workModes.length?<div className="hero-stack">{status&&<span>{status}</span>}{settings.workModes.map(x=><span key={x}>{modes[x]??x}</span>)}</div>:null;
+}

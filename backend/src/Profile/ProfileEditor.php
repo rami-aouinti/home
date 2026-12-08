@@ -26,7 +26,7 @@ final readonly class ProfileEditor
    $row=$this->db->fetchAssociative('SELECT payload,revision FROM portfolio_profile_draft WHERE locale=? FOR UPDATE',[$locale]);
    if ($row===false||(int)$row['revision']!==$revision) { return false; }
    $p=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
-   $this->db->update('portfolio_profile',['name'=>$p['name'],'headline'=>$p['headline'],'summary'=>$p['summary'],'portrait_url'=>$p['portraitUrl'],'resume_url'=>$p['resumeUrl'],'github_url'=>$p['githubUrl'],'published'=>1],['locale'=>$locale]);
+   $this->db->update('portfolio_profile',['name'=>$p['name'],'headline'=>$p['headline'],'summary'=>$p['summary'],'portrait_url'=>$p['portraitUrl'],'resume_url'=>$p['resumeUrl'],'github_url'=>$p['githubUrl'],'contact_settings'=>json_encode(ContactSettings::normalize($p['contact']??[]),JSON_THROW_ON_ERROR),'published'=>1],['locale'=>$locale]);
    $this->audit($locale,$revision,'publish',$actor);
    return true;
   });
