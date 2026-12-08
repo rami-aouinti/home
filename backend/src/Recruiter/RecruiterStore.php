@@ -84,6 +84,19 @@ final readonly class RecruiterStore
  {
   $this->db->executeStatement('INSERT INTO portfolio_cv_requests (day,locale,template,requests) VALUES (UTC_DATE(),?,?,1) ON DUPLICATE KEY UPDATE requests=requests+1',[$locale,$template]);
  }
+ public function dashboard(string $from,string $until): array
+ {
+  return [
+   'recent'=>$this->db->fetchAllAssociative('SELECT id,company,role,status,updated_at FROM portfolio_opportunity ORDER BY updated_at DESC,id DESC LIMIT 6'),
+   'pipeline'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM portfolio_opportunity GROUP BY status'),
+   'today'=>[
+    'newApplications'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM portfolio_opportunity WHERE created_at>=? AND created_at<?',[$from,$until]),
+    'applicationUpdates'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM portfolio_opportunity WHERE updated_at>=? AND updated_at<?',[$from,$until]),
+    'messages'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM portfolio_contact WHERE created_at>=? AND created_at<?',[$from,$until])
+   ],
+   'recentMessages'=>$this->db->fetchAllAssociative('SELECT id,name,company,status,created_at FROM portfolio_contact ORDER BY created_at DESC,id DESC LIMIT 5')
+  ];
+ }
  public function stats(): array
  {
   return ['inbox'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM portfolio_contact GROUP BY status'),'opportunities'=>$this->db->fetchAllAssociative('SELECT status,COUNT(*) AS total FROM portfolio_opportunity GROUP BY status'),'cvRequests'=>$this->db->fetchAllAssociative('SELECT locale,template,SUM(requests) AS total FROM portfolio_cv_requests WHERE day>=UTC_DATE()-INTERVAL 29 DAY GROUP BY locale,template'),'cvDaily'=>$this->db->fetchAllAssociative('SELECT day,SUM(requests) AS total FROM portfolio_cv_requests WHERE day>=UTC_DATE()-INTERVAL 29 DAY GROUP BY day ORDER BY day')];

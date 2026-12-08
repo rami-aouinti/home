@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
-export type Widget='metrics'|'favorites'|'activity'|'roadmap';
-export const widgetNames:Record<Widget,string>={metrics:'Career overview',favorites:'Favorite apps',activity:'Recent notifications',roadmap:'Coming next'};
+export type Widget='metrics'|'mission'|'favorites'|'activity'|'roadmap';
+export const widgetNames:Record<Widget,string>={metrics:'Career overview',mission:'Daily mission control',favorites:'Favorite apps',activity:'Recent notifications',roadmap:'Coming next'};
 export function WorkspaceClock({timezone}:{timezone:string}){
  const [now,setNow]=useState(()=>new Date());
  useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(timer)},[]);

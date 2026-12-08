@@ -166,6 +166,7 @@ jobs:
           CONTACT=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/inbox" | jq -er '.items[0].id')
           curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"read"}' "$CRM/inbox/$CONTACT"
           OP=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"company":"CI","role":"Developer","status":"applied","notes":""}' "$CRM/opportunities" | jq -er .id)
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq -e --arg id "$OP" '.mission.timezone == "Europe/Berlin" and (.mission.sections.career.recent | any(.id == $id)) and .mission.sections.career.today.newApplications >= 1 and (.mission.securityActivity | type == "array")'
           curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"company":"CI","role":"Developer","status":"interview","notes":"Test","revision":1}' "$CRM/opportunities/$OP" | jq -e '.revision == 2'
           curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/opportunities/$OP/history" | jq -e '.items | length == 2'
           curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/stats" | jq -e '.cvRequests | length > 0'

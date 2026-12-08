@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Workspace\Domain;
 final class Preferences
 {
- public const WIDGETS=['metrics','favorites','activity','roadmap'];
+ public const WIDGETS=['metrics','mission','favorites','activity','roadmap'];
  public const DEFAULTS=['theme'=>'dark','density'=>'comfortable','timezone'=>'Europe/Berlin','favorites'=>['dashboard','career','portfolio','settings'],'sidebar'=>'expanded','widgets'=>self::WIDGETS,'accent'=>'mint'];
  public static function validate(array $body): array
  {
