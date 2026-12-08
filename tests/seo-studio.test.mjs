@@ -1,5 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('SEO Studio registered in authenticated workspace and module catalog',()=>{assert.ok(read('src/apps/workspace/Workspace.tsx').includes("page==='seo'&&<SeoStudio token={token} fail={fail}/>"));assert.ok(read('backend/src/Workspace/Domain/ModuleCatalog.php').includes("'id'=>'seo'"));});
-test('SEO audit uses real response headers and does not invent analytics',()=>{const s=read('src/apps/workspace/SeoStudio.tsx');for(const v of ['DOMParser','x-robots-tag','no-store','Reporting API','Not connected','credentials:'])assert.ok(s.includes(v));});
+test('SEO audit uses real response headers and does not invent analytics',()=>{const s=read('src/apps/workspace/SeoStudio.tsx');for(const v of ['DOMParser','x-robots-tag','no-store','Reporting API','reporting connection status','credentials:'])assert.ok(s.includes(v));});
 
 test('history uses authenticated endpoint and compares stable check names',()=>{const s=read('src/apps/workspace/SeoStudio.tsx');for(const v of ['source:', 'regressions','improvements','method:', 'seo/audits'])assert.ok(s.includes(v));assert.ok(read('backend/src/Workspace/Infrastructure/SeoAuditStore.php').includes('WHERE owner_id=?'));});
+
+test('Search reporting uses authenticated endpoint and honest empty state',()=>{const s=read('src/apps/workspace/SearchIntelligence.tsx');assert.ok(s.includes('/admin/workspace/seo/search'));assert.ok(s.includes('No rows returned'));assert.ok(read('backend/src/Workspace/Infrastructure/GoogleSearchReport.php').includes('webmasters.readonly'));});

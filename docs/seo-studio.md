@@ -6,3 +6,6 @@ The authenticated GET/POST /api/v1/admin/workspace/seo/audits endpoint persists 
 
 ## GA4 reporting
 Enable Analytics Data API in Google Cloud, create a service account, grant Viewer access to property 568322981 in GA4, place its JSON key in a private host directory as analytics.json readable by the API user. Set HOME_GOOGLE_CREDENTIALS_DIR to that directory, HOME_GA4_ENABLED=1 and HOME_GA4_PROPERTY_ID=568322981 in .env.portfolio. Never commit or share the key. Disable by setting HOME_GA4_ENABLED=0. Reports use analytics.readonly, fixed Google URLs, 7/30/90 completed days and 15-minute Symfony cache. All workspace-authorized users can view the configured property's aggregate data. GA4 custom events must be published in GTM separately.
+
+## Search Console reporting
+Enable Search Console API in Google Cloud project bro-world and grant the existing service account read access in Search Console Settings > Users and permissions for the exact verified property. Set HOME_GSC_ENABLED=1 and HOME_GSC_SITE=https://bro-world.tech/ (or sc-domain:bro-world.tech for a verified domain property). Reuses analytics.json with a separate webmasters.readonly OAuth scope. Finalized web data, end date three days before current Pacific date, 7/30/90 days, top 25 breakdown rows, 15-minute cache. No URL inspection in this phase. Search metrics are not equivalent to GA4 visits.

@@ -27,6 +27,8 @@ services:
       driver: json-file
       options: {max-size: '5m', max-file: '2'}
     environment:
+      HOME_GSC_ENABLED: ${HOME_GSC_ENABLED:-0}
+      HOME_GSC_SITE: ${HOME_GSC_SITE:-https://bro-world.tech/}
       HOME_GA4_ENABLED: ${HOME_GA4_ENABLED:-0}
       HOME_GA4_PROPERTY_ID: ${HOME_GA4_PROPERTY_ID:-568322981}
       APP_ENV: prod
