@@ -1,4 +1,4 @@
-export const GTM_ID='GTM-TWN32X48';
+export const GTM_ID='GTM-PGR89MRT';
 export const GA4_ID='G-L39MH583PZ';
 export const CONSENT_KEY='home.analytics.consent.v1';
 export type Consent='accepted'|'rejected'|'pending';

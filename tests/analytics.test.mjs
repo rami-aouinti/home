@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('analytics is consent gated and uses only GTM',()=>{
  const code=read('src/analytics.ts');
- for(const token of ['GTM-TWN32X48','G-L39MH583PZ',"readConsent()!=='accepted'","['/','/en']","ad_storage:'denied'","location.reload()"])assert.ok(code.includes(token));
+ for(const token of ['GTM-PGR89MRT','G-L39MH583PZ',"readConsent()!=='accepted'","['/','/en']","ad_storage:'denied'","location.reload()"])assert.ok(code.includes(token));
  assert.ok(!read('index.html').includes('googletagmanager.com'));
  assert.ok(!read('src/main.tsx').includes('activateAnalytics'));
 });
