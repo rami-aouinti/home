@@ -62,6 +62,10 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/security" | jq -e '[.audit[].event] | index("sessions.revoked") != null'
           test "$(curl -s -o /dev/null -w '%{http_code}' "$WORKSPACE")" = 401
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE" | jq -e '.settings.revision == 0 and (.modules | length == 14) and (.modules | any(.id == "seo" and .state == "active"))'
+          ANALYTICS="$WORKSPACE/seo/analytics"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$ANALYTICS")" = 401
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$ANALYTICS" | jq -e '.status == "not_configured" and .propertyId == "568322981"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$ANALYTICS?days=999")" = 422
           SEO="$WORKSPACE/seo/audits"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$SEO")" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$SEO")" = 401

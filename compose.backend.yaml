@@ -27,6 +27,8 @@ services:
       driver: json-file
       options: {max-size: '5m', max-file: '2'}
     environment:
+      HOME_GA4_ENABLED: ${HOME_GA4_ENABLED:-0}
+      HOME_GA4_PROPERTY_ID: ${HOME_GA4_PROPERTY_ID:-568322981}
       APP_ENV: prod
       APP_DEBUG: "0"
       PORTFOLIO_CONTACT_ENABLED: ${PORTFOLIO_CONTACT_ENABLED:-0}
@@ -44,6 +46,7 @@ services:
       timeout: 5s
       retries: 3
     volumes:
+      - ${HOME_GOOGLE_CREDENTIALS_DIR:-./.google-credentials}:/run/home-google:ro
       - portfolio_media:/app/var/media
       - portfolio_cv:/app/var/cv
 volumes:
