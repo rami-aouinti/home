@@ -29,6 +29,7 @@ final class ContactSettings
  public static function normalize(array $value): array
  {
   $v=array_intersect_key($value,self::DEFAULTS)+self::DEFAULTS;
+  $v['showEmail']=(bool)$v['showEmail']; $v['showPhone']=(bool)$v['showPhone'];
   $v['workModes']=array_values(array_unique($v['workModes']));
   return $v;
  }

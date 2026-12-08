@@ -10,7 +10,7 @@ final class Version20261208032000 extends AbstractMigration
  public function up(Schema $schema): void
  {
   $this->addSql('ALTER TABLE portfolio_profile ADD contact_settings JSON DEFAULT NULL');
-  $settings="JSON_OBJECT('email','rami.aouinti@gmail.com','phone','+4917635587613','showEmail',true,'showPhone',true,'linkedinUrl','','websiteUrl','','availability','unspecified','workModes',JSON_ARRAY())";
+  $settings="JSON_OBJECT('email','rami.aouinti@gmail.com','phone','+4917635587613','showEmail',CAST('true' AS JSON),'showPhone',CAST('true' AS JSON),'linkedinUrl','','websiteUrl','','availability','unspecified','workModes',JSON_ARRAY())";
   $this->addSql('UPDATE portfolio_profile SET contact_settings='.$settings);
   $this->addSql("UPDATE portfolio_profile_draft SET payload=JSON_SET(payload,'$.contact',".$settings."),revision=revision+1,updated_at=UTC_TIMESTAMP()");
  }
