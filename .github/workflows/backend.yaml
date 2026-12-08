@@ -13,7 +13,17 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mysql_image: mysql:8.4
+            mysql_version: '8.4.0'
+          - mysql_image: mysql:8.0.33
+            mysql_version: '8.0.33'
     env:
+      PORTFOLIO_MYSQL_IMAGE: ${{ matrix.mysql_image }}
+      PORTFOLIO_MYSQL_VERSION: ${{ matrix.mysql_version }}
       PORTFOLIO_DB_PASSWORD: testpassword
       PORTFOLIO_DB_ROOT_PASSWORD: testrootpassword
       PORTFOLIO_APP_SECRET: ci-only-secret-not-for-production
@@ -30,6 +40,7 @@ jobs:
           docker compose -f compose.backend.yaml exec -T api sh -ec 'find src migrations config public -name "*.php" -print0 | xargs -0 -n1 php -l'
           docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console lint:container
           docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console doctrine:migrations:migrate --no-interaction
+          docker compose -f compose.backend.yaml exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "SHOW CREATE TABLE portfolio.portfolio_opportunity_event"'
           curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8189/health/ready
           curl -fsS http://127.0.0.1:8189/api/v1/profile/de | jq -e '.locale == "de" and .name == "Rami Aouinti"'
           curl -fsS http://127.0.0.1:8189/api/v1/profile/en | jq -e '.locale == "en"'
