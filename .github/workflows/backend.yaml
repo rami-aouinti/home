@@ -85,6 +85,13 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS?archive=archived" | jq -e '.total == 1'
           curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2,"archived":false}' "$WORKSPACE/projects/$PROJ/archive"
           curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":3}' "$TASKS/$TASK"
+          REPEAT=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"title":"CI repeat","status":"todo","priority":"normal","dueDate":"2020-01-31","recurrence":"monthly","reminderDays":0}' "$TASKS" | jq -er .id)
+          docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console workspace:tasks:remind | grep 'Notifications created: 1'
+          docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console workspace:tasks:remind | grep 'Notifications created: 0'
+          NEXT=$(curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"done","revision":1}' "$TASKS/$REPEAT/stage" | jq -er .next_task_id)
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS?q=CI%20repeat" | jq -e --arg id "$NEXT" '.total == 2 and (.items | any(.id == $id and .due_date == "2020-02-29" and .status == "todo"))'
+          curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"todo","revision":2}' "$TASKS/$REPEAT/stage"
+          curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"done","revision":3}' "$TASKS/$REPEAT/stage" | jq -e --arg id "$NEXT" '.next_task_id == $id'
           PROFILE="$URL/profile/en"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$PROFILE")" = 401
           DRAFT=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$PROFILE")

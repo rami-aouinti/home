@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Task\Infrastructure;
 use App\Task\Domain\TaskRules;
+use App\Task\Domain\Recurrence;
 use Doctrine\DBAL\Connection;
 final readonly class TaskStore
 {
@@ -50,12 +51,12 @@ final readonly class TaskStore
   }
   $condition=implode(' AND ',$where);
   $total=(int)$this->db->fetchOne('SELECT COUNT(*) FROM workspace_task t WHERE '.$condition,$params);
-  $items=$this->db->fetchAllAssociative("SELECT t.id,t.project_id,t.title,t.description,t.status,t.priority,t.due_date,t.revision,t.updated_at,t.checklist,t.labels,p.name AS project_name FROM workspace_task t LEFT JOIN workspace_project p ON p.owner_id=t.owner_id AND p.id=t.project_id WHERE ".$condition." ORDER BY t.updated_at DESC,t.id DESC LIMIT 50 OFFSET ".(($page-1)*50),$params);
+  $items=$this->db->fetchAllAssociative("SELECT t.id,t.project_id,t.title,t.description,t.status,t.priority,t.due_date,t.revision,t.updated_at,t.checklist,t.labels,t.recurrence,t.reminder_days,t.next_task_id,p.name AS project_name FROM workspace_task t LEFT JOIN workspace_project p ON p.owner_id=t.owner_id AND p.id=t.project_id WHERE ".$condition." ORDER BY t.updated_at DESC,t.id DESC LIMIT 50 OFFSET ".(($page-1)*50),$params);
   return ['items'=>array_map($this->decode(...),$items),'total'=>$total,'page'=>$page,'pageSize'=>50];
  }
  private function find(int $owner,string $id): ?array
  {
-  $row=$this->db->fetchAssociative('SELECT id,project_id,title,description,status,priority,due_date,revision,updated_at,checklist,labels FROM workspace_task WHERE owner_id=? AND id=?',[$owner,$id]);return $row===false?null:$this->decode($row);
+  $row=$this->db->fetchAssociative('SELECT id,project_id,title,description,status,priority,due_date,revision,updated_at,checklist,labels,recurrence,reminder_days,next_task_id FROM workspace_task WHERE owner_id=? AND id=?',[$owner,$id]);return $row===false?null:$this->decode($row);
  }
  private function event(int $owner,string $id,string $event,string $status): void
  {
@@ -64,10 +65,13 @@ final readonly class TaskStore
  public function save(int $owner,?string $id,array $body): ?array
  {
   $data=TaskRules::task($body);
+  if (array_key_exists('recurrence',$body)||array_key_exists('reminderDays',$body)) { $data+=Recurrence::settings($body); }
   foreach (['checklist','labels'] as $field) { if (array_key_exists($field,$body)) { $data[$field]=json_encode(TaskRules::$field($body[$field]),JSON_THROW_ON_ERROR); } }
   return $this->db->transactional(function () use ($owner,$id,$body,$data): ?array {
    if ($data['project_id']!==null&&$this->db->fetchOne('SELECT id FROM workspace_project WHERE owner_id=? AND id=?',[$owner,$data['project_id']])===false) { throw new \InvalidArgumentException('Unknown project'); }
    $now=gmdate('Y-m-d H:i:s');
+   $existing=$id===null?null:$this->find($owner,$id);
+   if (($data['recurrence']??$existing['recurrence']??'none')!=='none'&&$data['due_date']===null || (array_key_exists('reminder_days',$data)?$data['reminder_days']:($existing['reminder_days']??null))!==null&&$data['due_date']===null) {throw new \InvalidArgumentException('Automation requires a due date');}
    if ($id===null) {
     $id=bin2hex(random_bytes(16));$this->db->insert('workspace_task',$data+['id'=>$id,'owner_id'=>$owner,'revision'=>1,'created_at'=>$now,'updated_at'=>$now,'completed_at'=>$data['status']==='done'?$now:null]);$event='created';
    } else {
@@ -77,7 +81,7 @@ final readonly class TaskStore
     $completed=$data['status']==='done'?($row['completed_at']??$now):null;
     $this->db->update('workspace_task',$data+['revision'=>$rev+1,'updated_at'=>$now,'completed_at'=>$completed],['owner_id'=>$owner,'id'=>$id]);$event=$row['status']===$data['status']?'updated':'stage.changed';
    }
-   $this->event($owner,$id,$event,$data['status']);return $this->find($owner,$id);
+   $this->event($owner,$id,$event,$data['status']);if ($data['status']==='done') {$this->spawnNext($owner,$id);}return $this->find($owner,$id);
   });
  }
  public function move(int $owner,string $id,string $status,int $revision): ?array
@@ -89,8 +93,21 @@ final readonly class TaskStore
    if ($row['status']===$status) { return $this->find($owner,$id); }
    $now=gmdate('Y-m-d H:i:s');
    $this->db->update('workspace_task',['status'=>$status,'revision'=>$revision+1,'updated_at'=>$now,'completed_at'=>$status==='done'?$now:null],['owner_id'=>$owner,'id'=>$id]);
-   $this->event($owner,$id,'stage.changed',$status);return $this->find($owner,$id);
+   $this->event($owner,$id,'stage.changed',$status);if ($status==='done') {$this->spawnNext($owner,$id);}return $this->find($owner,$id);
   });
+ }
+ private function spawnNext(int $owner,string $id): void
+ {
+  $row=$this->db->fetchAssociative('SELECT * FROM workspace_task WHERE owner_id=? AND id=? FOR UPDATE',[$owner,$id]);
+  if ($row===false||$row['recurrence']==='none'||$row['due_date']===null||$row['next_task_id']!==null) {return;}
+  if ($row['project_id']!==null&&$this->db->fetchOne('SELECT id FROM workspace_project WHERE owner_id=? AND id=? AND archived_at IS NULL',[$owner,$row['project_id']])===false) {return;}
+  $date=Recurrence::next($row['due_date'],$row['recurrence']);
+  $next=bin2hex(random_bytes(16));$now=gmdate('Y-m-d H:i:s');
+  $checks=json_decode($row['checklist']??'[]',true,512,JSON_THROW_ON_ERROR);
+  $checks=array_map(static fn(array $c): array=>['id'=>bin2hex(random_bytes(16)),'title'=>$c['title'],'done'=>false],$checks);
+  $this->db->insert('workspace_task',['id'=>$next,'owner_id'=>$owner,'project_id'=>$row['project_id'],'title'=>$row['title'],'description'=>$row['description'],'status'=>'todo','priority'=>$row['priority'],'due_date'=>$date,'recurrence'=>$row['recurrence'],'reminder_days'=>$row['reminder_days'],'labels'=>$row['labels'],'checklist'=>json_encode($checks,JSON_THROW_ON_ERROR),'revision'=>1,'created_at'=>$now,'updated_at'=>$now]);
+  $this->db->update('workspace_task',['next_task_id'=>$next],['id'=>$id,'owner_id'=>$owner]);
+  $this->event($owner,$next,'recurrence.created','todo');
  }
  public function history(int $owner,string $id): ?array
  {
