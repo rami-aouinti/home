@@ -9,3 +9,7 @@ workspace_controllers:
 task_controllers:
   resource: '../src/Task/Presentation/Http/'
   type: attribute
+
+calendar_controllers:
+  resource: '../src/Calendar/Presentation/Http/'
+  type: attribute

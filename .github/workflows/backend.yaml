@@ -92,6 +92,14 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS?q=CI%20repeat" | jq -e --arg id "$NEXT" '.total == 2 and (.items | any(.id == $id and .due_date == "2020-02-29" and .status == "todo"))'
           curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"todo","revision":2}' "$TASKS/$REPEAT/stage"
           curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"done","revision":3}' "$TASKS/$REPEAT/stage" | jq -e --arg id "$NEXT" '.next_task_id == $id'
+          CAL="$WORKSPACE/calendar/events"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$CAL?from=2027-01-01&until=2027-02-01")" = 401
+          EVENT=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"title":"CI calendar","category":"career","allDay":true,"startDate":"2027-01-30","endDate":"2027-02-02"}' "$CAL" | jq -er .id)
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CAL?from=2027-02-01&until=2027-03-01" | jq -e --arg id "$EVENT" '.items | any(.id == $id and .allDay)'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"title":"Invalid","category":"career","allDay":true,"startDate":"2027-02-02","endDate":"2027-02-01"}' "$CAL")" = 422
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"title":"CI timed","category":"personal","allDay":false,"startAt":"2027-02-01T10:00:00Z","endAt":"2027-02-01T11:00:00Z","revision":1}' "$CAL/$EVENT" | jq -e '.revision == 2 and .startAt == "2027-02-01T10:00:00Z" and .allDay == false'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":1}' "$CAL/$EVENT")" = 409
+          curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"revision":2}' "$CAL/$EVENT"
           PROFILE="$URL/profile/en"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$PROFILE")" = 401
           DRAFT=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$PROFILE")
