@@ -6,7 +6,7 @@ use Doctrine\DBAL\Connection;
 final readonly class VaultFilePipeline {
  public function __construct(private Connection $db,private VaultStorage $storage,private VaultQuota $quota,private VaultFilePolicy $policy,private VaultBinaryVersions $versions){}
  public function ingest(int $owner,string $documentId,string $bytes):string {
-  if(getenv('WORKSPACE_VAULT_ENABLED')!=='1')throw new \RuntimeException('Vault disabled');
+  if((getenv('WORKSPACE_VAULT_REPOSITORY')?:'legacy')!=='legacy'||getenv('WORKSPACE_VAULT_ENABLED')!=='1')throw new \RuntimeException('Vault disabled');
   if($this->db->isTransactionActive())throw new \LogicException('Vault ingest requires independent transactions');
   $meta=$this->policy->inspect($bytes);$version=$this->storage->activeVersion();$id=bin2hex(random_bytes(16));
   $this->db->transactional(function()use($owner,$documentId,$id,$meta,$version):void{
@@ -20,7 +20,7 @@ final readonly class VaultFilePipeline {
   return $id;
  }
  public function readCleared(int $owner,string $documentId,string $id):array {
-  if(getenv('WORKSPACE_VAULT_ENABLED')!=='1')throw new \RuntimeException('Vault disabled');
+  if((getenv('WORKSPACE_VAULT_REPOSITORY')?:'legacy')!=='legacy'||getenv('WORKSPACE_VAULT_ENABLED')!=='1')throw new \RuntimeException('Vault disabled');
   $row=$this->db->fetchAssociative("SELECT o.size_bytes,o.key_version,a.mime FROM workspace_vault_attachment a JOIN workspace_vault_object o ON o.id=a.object_id AND o.owner_id=a.owner_id JOIN workspace_document_record d ON d.id=a.document_id AND d.owner_id=a.owner_id WHERE a.owner_id=? AND a.document_id=? AND a.object_id=? AND a.scan_state='cleared' AND o.state='committed'",[$owner,$documentId,$id]);
   if($row===false)throw new \InvalidArgumentException('File unavailable');
   $bytes=$this->storage->read($owner,$id,(int)$row['key_version']);
