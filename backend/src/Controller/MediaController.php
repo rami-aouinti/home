@@ -99,6 +99,17 @@ final readonly class MediaController
    return $this->json(['affected'=>$this->media->trashAssets($body['ids'],$restore)]);
   } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid selection; published files cannot be trashed'],422); }
  }
+
+ #[Route('/api/v1/admin/media/batch/copy',methods:['POST'])]
+ public function copyAssets(Request $request,#[CurrentUser] AdminUser $user): JsonResponse
+ {
+  if (strlen($request->getContent())>8192) { return $this->json(['error'=>'Request too large'],413); }
+  try {
+   $body=$request->toArray();
+   if (!is_array($body['ids']??null)||!array_key_exists('folderId',$body)||($body['folderId']!==null&&!is_string($body['folderId']))) { throw new \InvalidArgumentException('Invalid selection'); }
+   return $this->json(['copied'=>$this->media->copyAssets($body['ids'],$body['folderId'],$user->id)],201);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid selection or destination; maximum 10 files'],422); }
+ }
  private function serve(?array $file): Response
  {
   if ($file===null) { return $this->json(['error'=>'Not found'],404); }
