@@ -23,7 +23,7 @@ final readonly class VaultDatabaseBoundary {
   }
   $portfolioBlocked=false;
   try{$this->vault->fetchOne('SELECT 1 FROM portfolio.portfolio_admin LIMIT 1');}
-  catch(\Doctrine\DBAL\Exception\DriverException $e){$previous=$e->getPrevious();$portfolioBlocked=$previous!==null&&in_array((int)$previous->getCode(),[1044,1142,1143],true);}
+  catch(\Doctrine\DBAL\Exception\DriverException $e){for($cause=$e;$cause!==null;$cause=$cause->getPrevious()){if(in_array((int)$cause->getCode(),[1044,1142,1143],true)){$portfolioBlocked=true;break;}}}
   return ['schemaCorrect'=>$schemaCorrect,'accountCorrect'=>$accountCorrect,'minimalGrants'=>$usage&&$crud&&!$unexpected,'portfolioReadDenied'=>$portfolioBlocked,'repositoriesMigrated'=>false,'transfersEnabled'=>false];
  }
 }

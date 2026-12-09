@@ -16,3 +16,6 @@ public/cv-en.html
 .google-credentials/
 
 .vault-keys/
+
+# Temporary secret created only during guarded provisioning
+.vault-provision-*
