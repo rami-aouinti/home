@@ -1,0 +1,2 @@
+# 04D Professional network
+Private owner-scoped companies and recruiter contacts with optional company and shared legacy application links. Search by name, pagination, revision-aware CRUD. Manual communication history supports email, phone, LinkedIn, meeting and other, with date and summary; no automatic sending or account import. Contacts must be unlinked before deleting a company. Contact deletion cascades communication history. Application deletion clears the association. No new containers. Migration required, CI and browser validation pending.
