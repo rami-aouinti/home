@@ -155,6 +155,32 @@ final readonly class MediaLibrary
    return count($ids);
   });
  }
+
+ public function copyAssets(array $ids,?string $folder,int $actor): int
+ {
+  if (count($ids)<1||count($ids)>10) { throw new \InvalidArgumentException('Select 1 to 10 files'); }
+  foreach ($ids as $id) { if (!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)) { throw new \InvalidArgumentException('Invalid asset ID'); } }
+  $ids=array_values(array_unique($ids));sort($ids);$created=[];
+  try {
+   return $this->db->transactional(function () use ($ids,$folder,$actor,&$created): int {
+    $this->assertFolder($folder);
+    foreach ($ids as $id) {
+     $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$id]);
+     if ($row===false) { throw new \InvalidArgumentException('Asset not found'); }
+     $new=bin2hex(random_bytes(16));$ext=self::TYPES[$row['mime']];
+     $suffixes=['.'.$ext];if ($row['width']!==null) { $suffixes[]='-thumb.webp'; }
+     foreach ($suffixes as $suffix) {
+      $dest=$this->root.'/'.$new.$suffix;$created[]=$dest;
+      if (!copy($this->root.'/'.$id.$suffix,$dest)||!chmod($dest,0600)) { throw new \RuntimeException('Media copy failed'); }
+     }
+     $name=pathinfo($row['filename'],PATHINFO_FILENAME).'-copy.'.$ext;
+     if (strlen($name)>240) { $name='copy-'.$new.'.'.$ext; }
+     $this->db->insert('portfolio_media',['id'=>$new,'filename'=>$name,'mime'=>$row['mime'],'size_bytes'=>$row['size_bytes'],'sha256'=>$row['sha256'],'alt_de'=>$row['alt_de'],'alt_en'=>$row['alt_en'],'width'=>$row['width'],'height'=>$row['height'],'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder]);
+    }
+    return count($ids);
+   });
+  } catch (\Throwable $e) { foreach ($created as $path) { if (is_file($path)) { unlink($path); } } throw $e; }
+ }
  public function file(string $id,bool $public=false,?string $extension=null,bool $thumbnail=false): ?array
  {
   $item=$this->find($id);
