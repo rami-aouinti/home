@@ -55,6 +55,7 @@ jobs:
           docker compose -f compose.backend.yaml exec -T api php tests/document-intelligence.php
           docker compose -f compose.backend.yaml exec -T api php tests/vault-ledger.php
           docker compose -f compose.backend.yaml exec -T api php tests/vault-routing-mode.php
+          docker compose -f compose.backend.yaml exec -T api php tests/vault-transfer-gate.php
           docker compose -f compose.backend.yaml exec -T api php tests/vault-pin.php
           docker compose -f compose.backend.yaml exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "CREATE DATABASE workspace_vault_test; GRANT SELECT, INSERT, UPDATE, DELETE ON workspace_vault_test.* TO '\''portfolio'\''@'\''%'\'';"'
           docker compose -f compose.backend.yaml exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot workspace_vault_test' < backend/vault-schema/001-binary.sql

@@ -11,3 +11,11 @@ framework:
       policy: sliding_window
       limit: 10
       interval: '1 minute'
+    vault_upload:
+      policy: sliding_window
+      limit: 5
+      interval: '1 minute'
+    vault_download:
+      policy: sliding_window
+      limit: 20
+      interval: '1 minute'
