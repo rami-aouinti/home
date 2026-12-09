@@ -91,6 +91,55 @@ final readonly class MediaLibrary
   $this->db->update('portfolio_media',['folder_id'=>$folder],['id'=>$id]);
   return $this->find($id);
  }
+
+ private function safeName(string $name,int $limit): string
+ {
+  $name=trim($name);
+  if ($name===''||strlen($name)>$limit||!preg_match('//u',$name)||preg_match('/[\x00-\x1f\x7f]/',$name)||str_contains($name,'/')||str_contains($name,'\\')||in_array($name,['.','..'],true)) { throw new \InvalidArgumentException('Invalid name'); }
+  return $name;
+ }
+ public function renameAsset(string $id,string $name): ?array
+ {
+  $name=$this->safeName($name,240);
+  $item=$this->find($id);
+  if ($item===null) { return null; }
+  $ext=self::TYPES[$item['mime']];
+  $given=strtolower(pathinfo($name,PATHINFO_EXTENSION));
+  if ($given!==$ext&&!($ext==='jpg'&&$given==='jpeg')) { throw new \InvalidArgumentException('Keep the original file extension'); }
+  $this->db->update('portfolio_media',['filename'=>$name],['id'=>$id]);
+  return $this->find($id);
+ }
+ public function editFolder(string $id,string $name,?string $parent): array
+ {
+  $name=$this->safeName($name,150);
+  return $this->db->transactional(function () use ($id,$name,$parent): array {
+   // Serialize tree edits; lock rows in a deterministic order before checking ancestry.
+   $rows=$this->db->fetchAllAssociative('SELECT id,parent_id FROM portfolio_media_folder ORDER BY id FOR UPDATE');
+   $parents=[];foreach ($rows as $row) { $parents[$row['id']]=$row['parent_id']; }
+   if (!array_key_exists($id,$parents)||($parent!==null&&!array_key_exists($parent,$parents))) { throw new \InvalidArgumentException('Folder not found'); }
+   $seen=[];$cursor=$parent;
+   while ($cursor!==null) {
+    if ($cursor===$id||isset($seen[$cursor])||!array_key_exists($cursor,$parents)) { throw new \InvalidArgumentException('Invalid folder hierarchy'); }
+    $seen[$cursor]=true;$cursor=$parents[$cursor];
+   }
+   $this->db->update('portfolio_media_folder',['name'=>$name,'parent_id'=>$parent],['id'=>$id]);
+   return ['id'=>$id,'name'=>$name,'parentId'=>$parent];
+  });
+ }
+ public function moveAssets(array $ids,?string $folder): int
+ {
+  if (count($ids)<1||count($ids)>50) { throw new \InvalidArgumentException('Select 1 to 50 files'); }
+  foreach ($ids as $id) { if (!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)) { throw new \InvalidArgumentException('Invalid asset ID'); } }
+  $ids=array_values(array_unique($ids));sort($ids);
+  return $this->db->transactional(function () use ($ids,$folder): int {
+   $this->assertFolder($folder);
+   foreach ($ids as $id) {
+    if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media WHERE id=? FOR UPDATE',[$id])) { throw new \InvalidArgumentException('Asset not found'); }
+    $this->db->update('portfolio_media',['folder_id'=>$folder],['id'=>$id]);
+   }
+   return count($ids);
+  });
+ }
  public function file(string $id,bool $public=false,?string $extension=null,bool $thumbnail=false): ?array
  {
   $item=$this->find($id);
