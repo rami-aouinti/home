@@ -1,0 +1,33 @@
+import {useEffect,useState,useRef} from 'react';
+import {request,ApiError} from '../../api';
+type Kind='applications'|'interviews';
+type Target={id:string;label:string};
+type Doc={id:string;title:string;category:string;status:string};
+type Links={applications:Target[];interviews:Target[]};
+const root='/admin/workspace/document-career';
+type Props={token:string;fail:(e:unknown)=>void};
+function useAction(fail:Props['fail']){
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');const lock=useRef(false);
+ function report(e:unknown){if(e instanceof ApiError&&(e.status===401||e.status===403))fail(e);else setError(e instanceof Error?e.message:'Request failed')}
+ async function action(fn:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await fn()}catch(e){report(e)}finally{lock.current=false;setBusy(false)}}
+ return {busy,error,report,action};
+}
+export function DocumentCareerLinks({token,fail,document}:{document:string}&Props){
+ const [links,setLinks]=useState<Links|null>(null),[kind,setKind]=useState<Kind>('applications'),[q,setQ]=useState(''),[results,setResults]=useState<Target[]>([]),[loaded,setLoaded]=useState(false),[refresh,setRefresh]=useState(0);
+ const {busy,error,report,action}=useAction(fail);
+ useEffect(()=>{const c=new AbortController();setLinks(null);request<Links>(root+'/documents/'+document,token,{signal:c.signal}).then(d=>{if(!c.signal.aborted)setLinks(d)}).catch(e=>{if(!c.signal.aborted)report(e)});return()=>c.abort()},[document,token,refresh]);
+ function change(k:Kind,t:Target,attach:boolean){void action(async()=>{await request(root+'/documents/'+document+'/'+k+'/'+t.id,token,{method:attach?'PUT':'DELETE'});setRefresh(n=>n+1)})}
+ return <div className="career-panel"><h3>Career associations</h3><p>Private metadata links. No files are shared or sent.</p>{links?(['applications','interviews'] as const).map(k=><div key={k}><strong>{k}</strong>{links[k].map(t=><div key={t.id} className="studio-actions"><span>{t.label}</span><button type="button" disabled={busy} onClick={()=>change(k,t,false)}>Unlink</button></div>)}{!links[k].length&&<p>No links.</p>}</div>):<p>Loading links…</p>}<label>Link type<select disabled={busy} value={kind} onChange={e=>{setKind(e.target.value as Kind);setResults([]);setLoaded(false)}}><option value="applications">Application</option><option value="interviews">Interview</option></select></label><label>Search career records<input maxLength={200} value={q} onChange={e=>{setQ(e.target.value);setResults([]);setLoaded(false)}}/></label><button type="button" disabled={busy} onClick={()=>void action(async()=>{const d=await request<{items:Target[]}>(root+'/targets/'+kind+'?'+new URLSearchParams({q}),token);setResults(d.items);setLoaded(true)})}>Search</button>{loaded&&!results.length&&<p>No matching records.</p>}{results.map(t=><div className="studio-actions" key={t.id}><span>{t.label}</span><button type="button" disabled={busy||!links||links[kind].some(x=>x.id===t.id)} onClick={()=>change(kind,t,true)}>Link</button></div>)}{error&&<p role="alert">{error}</p>}</div>
+}
+export function CareerDocumentPanel({token,fail,kind,target}:{kind:Kind;target:string}&Props){
+ const [docs,setDocs]=useState<Doc[]|null>(null),[q,setQ]=useState(''),[results,setResults]=useState<Doc[]>([]),[searched,setSearched]=useState(false),[refresh,setRefresh]=useState(0);
+ const {busy,error,report,action}=useAction(fail);
+ useEffect(()=>{const c=new AbortController();setDocs(null);request<{items:Doc[]}>(root+'/targets/'+kind+'/'+target+'/documents',token,{signal:c.signal}).then(d=>{if(!c.signal.aborted)setDocs(d.items)}).catch(e=>{if(!c.signal.aborted)report(e)});return()=>c.abort()},[kind,target,token,refresh]);
+ function change(d:Doc,attach:boolean){void action(async()=>{await request(root+'/documents/'+d.id+'/'+kind+'/'+target,token,{method:attach?'PUT':'DELETE'});setRefresh(n=>n+1)})}
+ return <div className="career-panel"><h3>Linked document records</h3><p>Availability checklist only; transfers remain locked.</p>{docs?docs.map(d=><div key={d.id} className="career-recent"><div><strong>{d.title}</strong><small>{d.category} · {d.status}</small></div><button type="button" disabled={busy} onClick={()=>change(d,false)}>Unlink</button></div>):<p>Loading records…</p>}{docs?.length===0&&<p>No linked records.</p>}<label>Find document<input maxLength={200} value={q} onChange={e=>{setQ(e.target.value);setResults([]);setSearched(false)}}/></label><button type="button" disabled={busy} onClick={()=>void action(async()=>{const d=await request<{items:Doc[]}>('/admin/workspace/documents?'+new URLSearchParams({q}),token);setResults(d.items);setSearched(true)})}>Search documents</button>{searched&&!results.length&&<p>No matching documents.</p>}{results.map(d=><div className="studio-actions" key={d.id}><span>{d.title} · {d.status}</span><button type="button" disabled={busy||!docs||docs.some(x=>x.id===d.id)} onClick={()=>change(d,true)}>Link</button></div>)}{error&&<p role="alert">{error}</p>}</div>
+}
+export function CareerDocumentCenter({token,fail,go}:Props&{go:(page:string)=>void}){
+ const [q,setQ]=useState(''),[kind,setKind]=useState<Kind>('applications'),[targets,setTargets]=useState<Target[]>([]),[selected,setSelected]=useState<Target|null>(null),[searched,setSearched]=useState(false);
+ const {busy,error,action}=useAction(fail);
+ return <section className="career-panel"><div className="office-heading"><div><h2>Application document dossiers</h2><p>Link existing private inventory records to your applications and interviews.</p></div><button onClick={()=>go('documents')}>Open Document Vault</button></div><label>Record type<select value={kind} disabled={busy} onChange={e=>{setKind(e.target.value as Kind);setTargets([]);setSelected(null);setSearched(false)}}><option value="applications">Applications</option><option value="interviews">Interviews</option></select></label><label>Search<input maxLength={200} value={q} onChange={e=>{setQ(e.target.value);setTargets([]);setSearched(false)}}/></label><button disabled={busy} onClick={()=>void action(async()=>{const d=await request<{items:Target[]}>(root+'/targets/'+kind+'?'+new URLSearchParams({q}),token);setTargets(d.items);setSearched(true)})}>Find records</button>{searched&&!targets.length&&<p>No matching records.</p>}{targets.map(t=><button key={t.id} aria-pressed={selected?.id===t.id} onClick={()=>setSelected(t)}>{t.label}</button>)}{selected&&<><h3>{selected.label}</h3><CareerDocumentPanel key={kind+selected.id} token={token} fail={fail} kind={kind} target={selected.id}/></>}{error&&<p role="alert">{error}</p>}</section>
+}
