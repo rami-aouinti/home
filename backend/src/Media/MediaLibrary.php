@@ -182,7 +182,7 @@ final readonly class MediaLibrary
      }
      $name=pathinfo($row['filename'],PATHINFO_FILENAME).'-copy.'.$ext;
      if (strlen($name)>240) { $name='copy-'.$new.'.'.$ext; }
-     $this->db->insert('portfolio_media',['id'=>$new,'filename'=>$name,'mime'=>$row['mime'],'size_bytes'=>$row['size_bytes'],'sha256'=>$row['sha256'],'alt_de'=>$row['alt_de'],'alt_en'=>$row['alt_en'],'width'=>$row['width'],'height'=>$row['height'],'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder]);
+     $this->db->insert('portfolio_media',['id'=>$new,'filename'=>$name,'mime'=>$row['mime'],'size_bytes'=>$row['size_bytes'],'sha256'=>$row['sha256'],'alt_de'=>$row['alt_de'],'alt_en'=>$row['alt_en'],'width'=>$row['width'],'height'=>$row['height'],'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder,'source_asset_id'=>$id,'root_asset_id'=>$row['root_asset_id']??$id,'transformation'=>json_encode(['operation'=>'copy'],JSON_THROW_ON_ERROR)]);
     }
     return count($ids);
    });
