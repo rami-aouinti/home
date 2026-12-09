@@ -38,6 +38,15 @@ final readonly class IsolatedVaultRepository {
   $this->identity($owner,$document);
   return $this->db->fetchAllAssociative('SELECT id,version_no,size_bytes,key_version,state,mime,scan_state,scanned_at,created_at FROM vault_object WHERE owner_id=? AND document_id=? ORDER BY version_no DESC LIMIT 200',[$owner,$document]);
  }
+ public function object(int $owner,string $document,string $id):?array {
+  $this->identity($owner,$document,$id);
+  return $this->db->fetchAssociative('SELECT id,version_no,size_bytes,key_version,state,mime,scan_state,scanned_at FROM vault_object WHERE owner_id=? AND document_id=? AND id=?',[$owner,$document,$id])?:null;
+ }
+ public function selection(int $owner,string $document):array {
+  $this->identity($owner,$document);
+  $row=$this->db->fetchAssociative("SELECT s.revision,CASE WHEN o.state='committed' AND o.scan_state='cleared' THEN s.object_id ELSE NULL END AS active_id FROM vault_selection s LEFT JOIN vault_object o ON o.owner_id=s.owner_id AND o.document_id=s.document_id AND o.id=s.object_id WHERE s.owner_id=? AND s.document_id=?",[$owner,$document]);
+  return ['revision'=>(int)($row['revision']??0),'activeId'=>$row['active_id']??null];
+ }
  /** Only for a trusted scanner worker after content authentication. */
  public function recordVerdict(int $owner,string $document,string $id,string $verdict):bool {
   $this->identity($owner,$document,$id);
