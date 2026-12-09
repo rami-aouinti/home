@@ -7,7 +7,7 @@
     "dev": "node scripts/generate-cv.mjs && node scripts/generate-images.mjs && vite",
     "build": "node scripts/generate-cv.mjs && node scripts/generate-social.mjs && node scripts/generate-images.mjs && tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir .prerender --emptyOutDir && node scripts/prerender.mjs && node scripts/check-performance.mjs",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs src/apps/workspace/*.test.mjs"
   },
   "dependencies": {
     "react": "19.0.0",
