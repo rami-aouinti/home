@@ -8,12 +8,19 @@ final readonly class MediaLibrary
 {
  private const TYPES=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','application/pdf'=>'pdf'];
  public function __construct(private Connection $db, #[Autowire('%kernel.project_dir%/var/media')] private string $root) {}
- public function upload(UploadedFile $file,int $actor,?string $folder=null): array
+ public function upload(UploadedFile $file,int $actor,?string $folder=null,?string $sourceId=null,?array $transformation=null): array
  {
   $this->assertFolder($folder);
+  $parent=null;
+  if ($sourceId!==null) {
+   if (!preg_match('/^[a-f0-9]{32}$/D',$sourceId)) { throw new \InvalidArgumentException('Invalid source'); }
+   $parent=$this->find($sourceId);
+   if ($parent===null||$parent['width']===null) { throw new \InvalidArgumentException('Image source not found'); }
+  }
   if (!$file->isValid()||$file->getSize()<1||$file->getSize()>10*1024*1024) { throw new \InvalidArgumentException('Invalid upload or file exceeds 10 MiB'); }
   $source=$file->getPathname(); $mime=(new \finfo(FILEINFO_MIME_TYPE))->file($source);
   if (!isset(self::TYPES[$mime])) { throw new \InvalidArgumentException('Unsupported media type'); }
+  if ($parent!==null&&!str_starts_with($mime,'image/')) { throw new \InvalidArgumentException('Image version required'); }
   $id=bin2hex(random_bytes(16)); $ext=self::TYPES[$mime]; $width=null; $height=null;
   if (!is_dir($this->root)&&!mkdir($this->root,0700,true)&&!is_dir($this->root)) { throw new \RuntimeException('Media storage unavailable'); }
   $path=$this->root.'/'.$id.'.'.$ext; $thumb=$this->root.'/'.$id.'-thumb.webp';
@@ -40,7 +47,7 @@ final readonly class MediaLibrary
    chmod($path,0600); if (is_file($thumb)) { chmod($thumb,0600); }
    $name=basename(str_replace('\\','/',$file->getClientOriginalName()));
    if (!preg_match('//u',$name)||strlen($name)>240||preg_match('/[\x00-\x1f\x7f]/',$name)) { $name='upload.'.$ext; }
-   $this->db->insert('portfolio_media',['id'=>$id,'filename'=>$name,'mime'=>$mime,'size_bytes'=>filesize($path),'sha256'=>hash_file('sha256',$path),'alt_de'=>'','alt_en'=>'','width'=>$width,'height'=>$height,'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder]);
+   $this->db->insert('portfolio_media',['id'=>$id,'filename'=>$name,'mime'=>$mime,'size_bytes'=>filesize($path),'sha256'=>hash_file('sha256',$path),'alt_de'=>$parent['altDe']??'','alt_en'=>$parent['altEn']??'','width'=>$width,'height'=>$height,'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder,'source_asset_id'=>$sourceId,'root_asset_id'=>$parent===null?null:($parent['rootAssetId']??$sourceId),'transformation'=>$parent===null?null:json_encode($transformation??[],JSON_THROW_ON_ERROR)]);
   } catch (\Throwable $e) { if (is_file($path)) { unlink($path); } if (is_file($thumb)) { unlink($thumb); } throw $e; }
   return $this->find($id)??throw new \RuntimeException('Media metadata unavailable');
  }
@@ -56,7 +63,7 @@ final readonly class MediaLibrary
  private function view(array $row): array
  {
   $id=$row['id']; $ext=self::TYPES[$row['mime']]; $public=(bool)$row['published'];
-  return ['id'=>$id,'deletedAt'=>$row['deleted_at']??null,'folderId'=>$row['folder_id']??null,'filename'=>$row['filename'],'mime'=>$row['mime'],'sizeBytes'=>(int)$row['size_bytes'],'sha256'=>$row['sha256'],'width'=>$row['width']===null?null:(int)$row['width'],'height'=>$row['height']===null?null:(int)$row['height'],'altDe'=>$row['alt_de'],'altEn'=>$row['alt_en'],'published'=>$public,'createdAt'=>$row['created_at'],'privateUrl'=>'/api/v1/admin/media/'.$id.'/file','publicUrl'=>$public?'/api/v1/media/'.$id.'.'.$ext:null,'thumbnailUrl'=>$row['width']===null?null:'/api/v1/admin/media/'.$id.'/thumbnail'];
+  return ['id'=>$id,'sourceAssetId'=>$row['source_asset_id']??null,'rootAssetId'=>$row['root_asset_id']??null,'transformation'=>isset($row['transformation'])?json_decode($row['transformation'],true,16,JSON_THROW_ON_ERROR):null,'deletedAt'=>$row['deleted_at']??null,'folderId'=>$row['folder_id']??null,'filename'=>$row['filename'],'mime'=>$row['mime'],'sizeBytes'=>(int)$row['size_bytes'],'sha256'=>$row['sha256'],'width'=>$row['width']===null?null:(int)$row['width'],'height'=>$row['height']===null?null:(int)$row['height'],'altDe'=>$row['alt_de'],'altEn'=>$row['alt_en'],'published'=>$public,'createdAt'=>$row['created_at'],'privateUrl'=>'/api/v1/admin/media/'.$id.'/file','publicUrl'=>$public?'/api/v1/media/'.$id.'.'.$ext:null,'thumbnailUrl'=>$row['width']===null?null:'/api/v1/admin/media/'.$id.'/thumbnail'];
  }
  public function update(string $id,array $data): ?array
  {
@@ -180,6 +187,15 @@ final readonly class MediaLibrary
     return count($ids);
    });
   } catch (\Throwable $e) { foreach ($created as $path) { if (is_file($path)) { unlink($path); } } throw $e; }
+ }
+
+ public function versions(string $id,int $page=1): ?array
+ {
+  $item=$this->find($id);
+  if ($item===null) { return null; }
+  $root=$item['rootAssetId']??$id;
+  $rows=$this->db->fetchAllAssociative('SELECT * FROM portfolio_media WHERE (id=? OR root_asset_id=?) AND deleted_at IS NULL ORDER BY created_at ASC,id ASC LIMIT 51 OFFSET '.(($page-1)*50),[$root,$root]);
+  return ['rootId'=>$root,'items'=>array_map($this->view(...),array_slice($rows,0,50)),'hasMore'=>count($rows)>50,'page'=>$page];
  }
  public function file(string $id,bool $public=false,?string $extension=null,bool $thumbnail=false): ?array
  {
