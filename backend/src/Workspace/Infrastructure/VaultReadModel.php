@@ -12,7 +12,7 @@ final readonly class VaultReadModel {
  }
  public function attachments(int $owner,string $document):?array {
   if($this->db->fetchOne('SELECT id FROM workspace_document_record WHERE owner_id=? AND id=?',[$owner,$document])===false)return null;
-  $rows=$this->db->fetchAllAssociative("SELECT a.object_id AS id,a.version_no,a.mime,a.scan_state,o.state,o.size_bytes,a.created_at FROM workspace_vault_attachment a JOIN workspace_vault_object o ON o.owner_id=a.owner_id AND o.id=a.object_id WHERE a.owner_id=? AND a.document_id=? ORDER BY a.version_no DESC LIMIT 200",[$owner,$document]);
-  return ['items'=>array_map(static fn(array $r):array=>['id'=>$r['id'],'version'=>(int)$r['version_no'],'mime'=>$r['mime'],'scanState'=>$r['scan_state'],'storageState'=>$r['state'],'bytes'=>(int)$r['size_bytes'],'createdAt'=>$r['created_at'],'downloadEnabled'=>false],$rows),'selection'=>$this->versions->state($owner,$document),'transfersEnabled'=>false];
+  $rows=$this->db->fetchAllAssociative("SELECT a.object_id AS id,a.version_no,a.mime,a.scan_state,a.scanned_at,a.scan_attempts,o.state,o.size_bytes,a.created_at FROM workspace_vault_attachment a JOIN workspace_vault_object o ON o.owner_id=a.owner_id AND o.id=a.object_id WHERE a.owner_id=? AND a.document_id=? ORDER BY a.version_no DESC LIMIT 200",[$owner,$document]);
+  return ['items'=>array_map(static fn(array $r):array=>['id'=>$r['id'],'version'=>(int)$r['version_no'],'mime'=>$r['mime'],'scanState'=>$r['scan_state'],'scannedAt'=>$r['scanned_at'],'scanAttempts'=>(int)$r['scan_attempts'],'storageState'=>$r['state'],'bytes'=>(int)$r['size_bytes'],'createdAt'=>$r['created_at'],'downloadEnabled'=>false],$rows),'selection'=>$this->versions->state($owner,$document),'transfersEnabled'=>false];
  }
 }
