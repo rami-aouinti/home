@@ -12,7 +12,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/api/v1/admin/workspace/calendar/google')]
 final readonly class GoogleStatusController
 {
- public function __construct(private GoogleConfig $config,private ConnectionStore $connections,private GoogleAuthorization $authorization) {}
+ public function __construct(private GoogleConfig $config,private ConnectionStore $connections,private GoogleAuthorization $authorization,private \App\Calendar\Google\GoogleCalendarImport $import) {}
  private function json(array $data,int $status=200): JsonResponse {return new JsonResponse($data,$status,['Cache-Control'=>'no-store','Referrer-Policy'=>'no-referrer']);}
  private function session(Request $r): string {
   if (!preg_match('/^Bearer +([a-f0-9]{64})$/iD',$r->headers->get('Authorization',''),$m)) {throw new \InvalidArgumentException('Invalid session');}
@@ -38,6 +38,16 @@ final readonly class GoogleStatusController
    if (!is_string($b['state']??null)||!is_string($b['code']??null)) {throw new \InvalidArgumentException('Invalid callback');}
    $this->authorization->complete($user->id,$this->session($r),$b['state'],$b['code']);
    return $this->connections->status($user->id);
+  });
+ }
+ #[Route('/calendars',methods:['GET'])]
+ public function calendars(#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(fn()=>['items'=>$this->import->calendars($user->id)]);}
+ #[Route('/import',methods:['POST'])]
+ public function import(Request $r,#[CurrentUser] AdminUser $user): JsonResponse {
+  return $this->handle(function()use($r,$user):array {
+   if(strlen($r->getContent())>4096){throw new \InvalidArgumentException('Request too large');}
+   $b=$r->toArray();foreach(['calendarId','from','until'] as $k){if(!is_string($b[$k]??null)){throw new \InvalidArgumentException('Invalid import request');}}
+   return $this->import->import($user->id,$b['calendarId'],$b['from'],$b['until']);
   });
  }
  #[Route('/connection',methods:['DELETE'])]
