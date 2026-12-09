@@ -1,0 +1,2 @@
+# 04C.1 Interview Center
+Owner-scoped interview records, optional shared CRM application link, date, type, status, preparation, questions, outcome, next steps, self-rating, revision-controlled updates/deletes and pagination. Existing Calendar navigation and application search reused. Interview date is date-only; it does not create or modify a calendar appointment. Actual linked appointment and preparation workflow planned next. No external API or new containers. Migration required. Browser and CI validation pending.
