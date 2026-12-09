@@ -11,7 +11,7 @@ final class ModuleCatalog
   ['id'=>'tasks','title'=>'Tasks & Projects','description'=>'Projects, priorities and deadlines','state'=>'active'],
   ['id'=>'calendar','title'=>'Calendar','description'=>'Appointments and reminders','state'=>'active'],
   ['id'=>'seo','title'=>'SEO & Analytics','description'=>'Public site audits and Google reporting integrations','state'=>'active'],
-  ['id'=>'documents','title'=>'Document Vault','description'=>'Private documents and versions','state'=>'planned'],
+  ['id'=>'documents','title'=>'Document Vault','description'=>'Private document inventory and secure storage readiness','state'=>'active'],
   ['id'=>'knowledge','title'=>'Knowledge Studio','description'=>'Notes and technical documentation','state'=>'planned'],
   ['id'=>'finance','title'=>'Finance','description'=>'Personal budget and expenses','state'=>'planned'],
   ['id'=>'developer','title'=>'Developer Hub','description'=>'Repositories and deployments','state'=>'planned'],
