@@ -7,7 +7,7 @@ final class VaultScanResult {
   if(strlen($output)>65536)return 'error';
   if($exit===1)return 'infected';
   if($exit!==0)return 'error';
-  if(!preg_match('/^stream: OK\r?$/m',$output)||preg_match('/ERROR|WARNING|SKIPPED|LIMIT EXCEEDED/i',$output))return 'error';
+  if(!preg_match('/^(?:stream|stdin): OK\r?$/m',$output)||preg_match('/ERROR|WARNING|SKIPPED|LIMIT EXCEEDED/i',$output))return 'error';
   return 'cleared';
  }
 }
