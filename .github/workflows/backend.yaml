@@ -47,6 +47,7 @@ jobs:
       - name: Google Calendar offline security tests
         run: |
           docker compose -f compose.backend.yaml exec -T api php tests/google-vault.php
+          docker compose -f compose.backend.yaml exec -T api php tests/application-metadata.php
           docker compose -f compose.backend.yaml exec -T api php tests/google-oauth-state.php
           docker compose -f compose.backend.yaml exec -T api php tests/google-event-mapper.php
           docker compose -f compose.backend.yaml exec -T api php bin/console workspace:google-calendar:sync | grep '"success":0'

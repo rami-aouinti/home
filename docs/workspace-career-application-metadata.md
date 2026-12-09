@@ -1,0 +1,2 @@
+# 04B.1 Application metadata
+Adds nullable job URL, location, work mode, annual gross EUR salary range, technologies, application and follow-up dates, plus priority default normal. Existing records stay unchanged; legacy PUT omissions preserve metadata under revision lock. Shared CRM remains shared between portfolio administrators. Search includes location and technologies. Follow-up dates are stored and shown, not yet automated reminders. No additional containers. Migration required before frontend deployment. CI validation and browser checks pending.

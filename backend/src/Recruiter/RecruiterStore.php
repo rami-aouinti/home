@@ -47,7 +47,7 @@ final readonly class RecruiterStore
  public function deleteContact(string $id): bool { return $this->db->delete('portfolio_contact',['id'=>$id])===1; }
  public function opportunities(int $page,string $query='',string $status=''): array
  {
-  return $this->search('portfolio_opportunity',$page,$query,$status,self::STATUSES,['company','role','notes'],'updated_at');
+  return $this->search('portfolio_opportunity',$page,$query,$status,self::STATUSES,['company','role','notes','location','technologies'],'updated_at');
  }
  public function move(string $id,string $status,int $revision,int $actor): ?array
  {
@@ -68,10 +68,12 @@ final readonly class RecruiterStore
   $status=$body['status']??null; if (!in_array($status,self::STATUSES,true)) { throw new \InvalidArgumentException('Invalid opportunity status'); }
   $now=gmdate('Y-m-d H:i:s'); $data=['company'=>$company,'role'=>$role,'notes'=>$notes,'status'=>$status,'updated_at'=>$now];
   return $this->db->transactional(function () use ($id,$body,$actor,$data,$now,$status): ?array {
-   if ($id===null) { $id=bin2hex(random_bytes(16)); $this->db->insert('portfolio_opportunity',$data+['id'=>$id,'created_at'=>$now,'revision'=>1]); }
+   if ($id===null) { $id=bin2hex(random_bytes(16)); $this->db->insert('portfolio_opportunity',$data+ApplicationMetadata::validate($body)+['id'=>$id,'created_at'=>$now,'revision'=>1]); }
    else {
     $revision=$body['revision']??null; if (!is_int($revision)||$revision<1) { throw new \InvalidArgumentException('Revision required'); }
-    $changed=$this->db->executeStatement('UPDATE portfolio_opportunity SET company=?,role=?,notes=?,status=?,updated_at=?,revision=revision+1 WHERE id=? AND revision=?',[$data['company'],$data['role'],$data['notes'],$status,$now,$id,$revision]);
+    $previous=$this->db->fetchAssociative('SELECT * FROM portfolio_opportunity WHERE id=? FOR UPDATE',[$id]);
+    if($previous===false||(int)$previous['revision']!==$revision)return null;
+    $changed=$this->db->update('portfolio_opportunity',$data+ApplicationMetadata::validate($body,$previous)+['revision'=>$revision+1],['id'=>$id,'revision'=>$revision]);
     if ($changed!==1) { return null; }
    }
    $this->db->insert('portfolio_opportunity_event',['opportunity_id'=>$id,'status'=>$status,'actor_id'=>$actor,'created_at'=>$now]);
