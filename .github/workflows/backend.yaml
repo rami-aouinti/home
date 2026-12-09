@@ -82,6 +82,14 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"wrong"}' "$URL/login")" = 401
           TOKEN=$(curl -fsS -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"ci-only-password-123"}' "$URL/login" | jq -er .accessToken)
           curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/me" | jq -e '.roles | index("ROLE_ADMIN") != null'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/appearance")" = 401
+          curl -fsS http://127.0.0.1:8189/api/v1/appearance | jq -e '.theme == "emerald"'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/appearance" | jq -e '.revision == 1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"theme":"invalid","revision":1}' "$URL/appearance")" = 422
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"theme":"ocean","revision":1}' "$URL/appearance" | jq -e '.theme == "ocean" and .revision == 2'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"theme":"rose","revision":1}' "$URL/appearance")" = 409
+          curl -fsS http://127.0.0.1:8189/api/v1/appearance | jq -e '.theme == "ocean"'
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"theme":"emerald","revision":2}' "$URL/appearance" | jq -e '.theme == "emerald"'
           VAULT_URL="$URL/workspace/documents/0123456789abcdef0123456789abcdef/attachments"
           VAULT_DOWNLOAD="$VAULT_URL/abcdef0123456789abcdef0123456789/download"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$VAULT_URL")" = 401
