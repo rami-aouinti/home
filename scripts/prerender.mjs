@@ -3,6 +3,12 @@ import {render} from '../.prerender/entry-server.js';
 const file=new URL('../dist/index.html',import.meta.url);
 const template=await readFile(file,'utf8');
 const marker='<div id="root"></div>';
+// Stable same-origin entrypoints for Symfony-rendered project pages.
+const projectScript=template.match(/<script[^>]*type="module"[^>]*src="(\/assets\/[^"\s]+\.js)"/);
+const projectStyles=[...template.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="(\/assets\/[^"\s]+\.css)"/g)];
+if(!projectScript||!projectStyles.length)throw Error('Missing built project entrypoints');
+await writeFile(new URL('../dist/project-client.js',import.meta.url),'import '+JSON.stringify(projectScript[1])+';\n');
+await writeFile(new URL('../dist/project-client.css',import.meta.url),projectStyles.map(m=>'@import url('+JSON.stringify(m[1])+');').join('\n'));
 if(!template.includes(marker))throw new Error('Missing prerender root');
 const privateShell=template.replace(/<meta (?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>/g,'').replace('content="index,follow"','content="noindex,nofollow"').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,'').replace(/<link rel="(?:canonical|alternate)"[^>]*>/g,'');
 await writeFile(new URL('../dist/private-shell.html',import.meta.url),privateShell);
