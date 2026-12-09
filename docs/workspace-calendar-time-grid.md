@@ -1,0 +1,2 @@
+# 03F.1 Hourly calendar
+Day/week use a 24-hour wall-clock grid with separate all-day row, overlap lanes, current-time indicator updated every 30 seconds, and keyboard-accessible hourly creation. The existing editor validates DST gaps and ambiguous times. Repeated DST hours share one wall-clock axis; event durations across the rollback are visually approximate. Month and agenda retain existing views. Google events remain read-only, task deadlines route to Tasks. No migration or dependency. Drag/drop and resize are next lot. Tests added but CI not yet verified.

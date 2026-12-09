@@ -1,0 +1,1 @@
+export function layoutDay<T extends {id:string;allDay:boolean;startAt:string|null;endAt:string|null;startDate:string|null;endDate:string|null}>(items:T[],day:string,zone:string):{event:T;start:number;end:number;lane:number;lanes:number}[];
