@@ -22,3 +22,29 @@
 .studio:not(.office) .studio-top{gap:8px;margin-bottom:18px;padding:8px 0}
 .studio:not(.office) .studio-top button{padding:7px 10px;font-size:12px}
 @media(max-width:760px){.studio:not(.office),.studio:not(.office).compact-sidebar{grid-template-columns:minmax(0,1fr)}.studio:not(.office) .studio-sidebar{position:static;height:auto;min-height:0;max-height:none;overflow:visible}.studio:not(.office) .studio-sidebar .studio-side-nav{flex-direction:row;align-items:center;flex:0 0 auto;overflow-x:auto;overflow-y:hidden}.studio-nav-group{flex-direction:row;align-items:center;width:auto}.studio-sidebar .studio-nav-group small{display:none}.studio:not(.office) .studio-sidebar .studio-side-nav button,.studio:not(.office) .studio-sidebar-foot button,.studio:not(.office) .studio-sidebar-foot a{width:auto}.studio-sidebar-foot{flex-direction:row;flex-wrap:wrap}.studio:not(.office).compact-sidebar .studio-sidebar-head{flex-direction:row}.studio:not(.office) .studio-main{padding:12px}}
+
+
+/* Studio application viewport: only the module scrolls, never the toolbar. */
+.studio:not(.office){height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;align-items:stretch}
+.studio:not(.office) .studio-main{height:100%;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--studio-bg)}
+.studio:not(.office) .studio-top{position:relative;inset:auto;z-index:10;flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:58px;margin:0;padding:8px clamp(12px,2vw,24px);box-sizing:border-box;background:var(--studio-panel);border:0;border-bottom:1px solid var(--studio-border);backdrop-filter:none}
+.studio:not(.office) .studio-top strong{min-width:0;font-size:15px;overflow-wrap:anywhere}
+.studio:not(.office) .studio-top button,.studio:not(.office) .studio-top select{width:auto;min-width:0;max-width:100%;min-height:34px;padding:6px 10px;font-size:12px;line-height:1.25;border-radius:7px;box-sizing:border-box}
+.studio:not(.office) .studio-top .studio-command-trigger{gap:7px}
+.studio:not(.office) .studio-module{flex:1 1 0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:clamp(12px,2vw,24px);box-sizing:border-box;animation:none}
+.studio:not(.office) .studio-main>.studio-error{flex:none;margin:8px 16px}
+.studio:not(.office) .studio-dashboard-banner{padding:18px;gap:12px;border-radius:12px;margin-bottom:16px}
+.studio:not(.office) .studio-dashboard-banner>div{flex:1 1 240px;min-width:0}
+.studio:not(.office) .studio-dashboard-banner h1{font-size:clamp(22px,2.4vw,30px);overflow-wrap:anywhere}
+.studio:not(.office) .studio-dashboard-banner .action{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:13px;padding:8px 12px;box-sizing:border-box}
+.studio:not(.office) .studio-grid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px}
+.studio:not(.office) .studio-tile{min-height:112px;padding:16px;margin:0;gap:10px;border-radius:12px}
+.studio:not(.office) .studio-tile strong{font-size:15px;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .studio:not(.office),.studio:not(.office).compact-sidebar{grid-template-rows:auto minmax(0,1fr)}
+ .studio:not(.office) .studio-sidebar{max-width:100%;min-width:0;overflow:hidden}
+ .studio:not(.office) .studio-main{height:100%;min-height:0}
+ .studio:not(.office) .studio-top{padding:8px 12px;gap:6px}
+ .studio:not(.office) .studio-top .studio-command-trigger kbd{display:none}
+ .studio:not(.office) .studio-module{padding:12px}
+}
