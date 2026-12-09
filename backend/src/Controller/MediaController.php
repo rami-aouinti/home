@@ -16,7 +16,7 @@ final readonly class MediaController
  public function __construct(private MediaLibrary $media) {}
  private function json(array $data,int $status=200): JsonResponse { return new JsonResponse($data,$status,['Cache-Control'=>'no-store']); }
  #[Route('/api/v1/admin/media',methods:['GET'])]
- public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); $folder=$request->query->get('folder'); return $this->json(['items'=>$this->media->list($page,$folder==='root'?null:$folder,$folder!==null),'page'=>$page]); }
+ public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); $folder=$request->query->get('folder'); return $this->json(['items'=>$this->media->list($page,$folder==='root'?null:$folder,$folder!==null,$request->query->get('view')==='trash'),'page'=>$page]); }
  #[Route('/api/v1/admin/media',methods:['POST'])]
  public function upload(Request $request,#[CurrentUser] AdminUser $user): JsonResponse
  {
@@ -84,6 +84,20 @@ final readonly class MediaController
    if (!is_array($body['ids']??null)||!array_key_exists('folderId',$body)||($body['folderId']!==null&&!is_string($body['folderId']))) { throw new \InvalidArgumentException('Invalid selection'); }
    return $this->json(['moved'=>$this->media->moveAssets($body['ids'],$body['folderId'])]);
   } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid selection or destination'],422); }
+ }
+
+ #[Route('/api/v1/admin/media/batch/trash',methods:['PUT'])]
+ public function trash(Request $request): JsonResponse { return $this->trashAction($request,false); }
+ #[Route('/api/v1/admin/media/batch/restore',methods:['PUT'])]
+ public function restore(Request $request): JsonResponse { return $this->trashAction($request,true); }
+ private function trashAction(Request $request,bool $restore): JsonResponse
+ {
+  if (strlen($request->getContent())>8192) { return $this->json(['error'=>'Request too large'],413); }
+  try {
+   $body=$request->toArray();
+   if (!is_array($body['ids']??null)) { throw new \InvalidArgumentException('Invalid selection'); }
+   return $this->json(['affected'=>$this->media->trashAssets($body['ids'],$restore)]);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid selection; published files cannot be trashed'],422); }
  }
  private function serve(?array $file): Response
  {
