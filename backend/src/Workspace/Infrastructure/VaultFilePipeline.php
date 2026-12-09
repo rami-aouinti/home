@@ -4,7 +4,7 @@ namespace App\Workspace\Infrastructure;
 use Doctrine\DBAL\Connection;
 /** Internal quarantine pipeline. No public controller; no automatic clearance. */
 final readonly class VaultFilePipeline {
- public function __construct(private Connection $db,private VaultStorage $storage,private VaultQuota $quota,private VaultFilePolicy $policy){}
+ public function __construct(private Connection $db,private VaultStorage $storage,private VaultQuota $quota,private VaultFilePolicy $policy,private VaultBinaryVersions $versions){}
  public function ingest(int $owner,string $documentId,string $bytes):string {
   if(getenv('WORKSPACE_VAULT_ENABLED')!=='1')throw new \RuntimeException('Vault disabled');
   if($this->db->isTransactionActive())throw new \LogicException('Vault ingest requires independent transactions');
@@ -12,7 +12,7 @@ final readonly class VaultFilePipeline {
   $this->db->transactional(function()use($owner,$documentId,$id,$meta,$version):void{
    if($this->db->fetchOne('SELECT id FROM workspace_document_record WHERE owner_id=? AND id=? FOR UPDATE',[$owner,$documentId])===false)throw new \InvalidArgumentException('Document not found');
    $this->quota->reserve($owner,$id,$meta['size'],$version);
-   $this->db->insert('workspace_vault_attachment',['object_id'=>$id,'owner_id'=>$owner,'document_id'=>$documentId,'mime'=>$meta['mime'],'scan_state'=>'quarantined','created_at'=>gmdate('Y-m-d H:i:s')]);
+   $this->db->insert('workspace_vault_attachment',['object_id'=>$id,'owner_id'=>$owner,'document_id'=>$documentId,'mime'=>$meta['mime'],'version_no'=>$this->versions->nextNumber($owner,$documentId),'scan_state'=>'quarantined','created_at'=>gmdate('Y-m-d H:i:s')]);
   });
   // Failure leaves a quota-counted pending reservation; reconcile offline, never blindly release.
   $this->storage->putReserved($owner,$id,$bytes,$version);
