@@ -5,7 +5,7 @@ COPY media.ini /usr/local/etc/php/conf.d/portfolio-media.ini
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
 COPY . .
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && mkdir -p var/media var/cv && chown -R www-data:www-data var
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && mkdir -p var/media var/cv var/private-vault && chown -R www-data:www-data var && chmod 0700 var/private-vault
 COPY apache.conf /etc/apache2/sites-available/000-default.conf
 COPY apache-mpm.conf /etc/apache2/conf-enabled/portfolio-mpm.conf
 ENV APP_ENV=prod APP_DEBUG=0

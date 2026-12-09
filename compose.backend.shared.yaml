@@ -15,6 +15,7 @@ services:
       HOME_GSC_SITE: ${HOME_GSC_SITE:-https://bro-world.tech/}
       HOME_GA4_ENABLED: ${HOME_GA4_ENABLED:-0}
       HOME_GA4_PROPERTY_ID: ${HOME_GA4_PROPERTY_ID:-568322981}
+      WORKSPACE_VAULT_ENABLED: ${WORKSPACE_VAULT_ENABLED:-0}
       APP_ENV: prod
       APP_DEBUG: "0"
       PORTFOLIO_CONTACT_ENABLED: ${PORTFOLIO_CONTACT_ENABLED:-0}
@@ -39,7 +40,10 @@ services:
       - ${HOME_GOOGLE_CREDENTIALS_DIR:-./.google-credentials}:/run/home-google:ro
       - portfolio_media:/app/var/media
       - portfolio_cv:/app/var/cv
+      - workspace_vault:/app/var/private-vault
+      - ${WORKSPACE_VAULT_KEYS_DIR:-./.vault-keys}:/run/workspace-vault:ro
 volumes:
+  workspace_vault:
   portfolio_cv:
   portfolio_media:
 networks:
