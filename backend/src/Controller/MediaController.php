@@ -16,13 +16,13 @@ final readonly class MediaController
  public function __construct(private MediaLibrary $media) {}
  private function json(array $data,int $status=200): JsonResponse { return new JsonResponse($data,$status,['Cache-Control'=>'no-store']); }
  #[Route('/api/v1/admin/media',methods:['GET'])]
- public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); return $this->json(['items'=>$this->media->list($page),'page'=>$page]); }
+ public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); $folder=$request->query->get('folder'); return $this->json(['items'=>$this->media->list($page,$folder==='root'?null:$folder,$folder!==null),'page'=>$page]); }
  #[Route('/api/v1/admin/media',methods:['POST'])]
  public function upload(Request $request,#[CurrentUser] AdminUser $user): JsonResponse
  {
   $file=$request->files->get('file');
   if (!$file instanceof UploadedFile) { return $this->json(['error'=>'File required'],422); }
-  try { return $this->json($this->media->upload($file,$user->id),201); }
+  try { return $this->json($this->media->upload($file,$user->id,$request->request->get('folderId')?:null),201); }
   catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
  }
  #[Route('/api/v1/admin/media/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
@@ -32,6 +32,28 @@ final readonly class MediaController
   try { $body=$request->toArray(); } catch (\Exception) { return $this->json(['error'=>'Invalid JSON'],400); }
   try { $item=$this->media->update($id,$body); } catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
   return $item===null?$this->json(['error'=>'Not found'],404):$this->json($item);
+ }
+
+ #[Route('/api/v1/admin/media/folders',methods:['GET'])]
+ public function folders(): JsonResponse { return $this->json(['items'=>$this->media->folders()]); }
+ #[Route('/api/v1/admin/media/folders',methods:['POST'])]
+ public function createFolder(Request $request): JsonResponse
+ {
+  try {
+   $body=$request->toArray();
+   if (!is_string($body['name']??null)||(!is_null($body['parentId']??null)&&!is_string($body['parentId']))) { throw new \InvalidArgumentException('Invalid folder data'); }
+   return $this->json($this->media->createFolder($body['name'],$body['parentId']??null),201);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid folder data or parent'],422); }
+ }
+ #[Route('/api/v1/admin/media/{id}/move',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
+ public function move(string $id,Request $request): JsonResponse
+ {
+  try {
+   $body=$request->toArray();
+   if (!array_key_exists('folderId',$body)||($body['folderId']!==null&&!is_string($body['folderId']))) { throw new \InvalidArgumentException('Invalid destination'); }
+   $item=$this->media->moveAsset($id,$body['folderId']);
+   return $item===null?$this->json(['error'=>'Not found'],404):$this->json($item);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid destination'],422); }
  }
  private function serve(?array $file): Response
  {
