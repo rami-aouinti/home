@@ -120,3 +120,27 @@
 .profile-languages{display:grid;gap:8px;margin-top:12px}.profile-language{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border,rgba(128,128,128,.22));border-radius:12px}.profile-language-flag{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:26px;line-height:1}.profile-language strong{flex:1}.profile-language-level{font-size:.85rem;opacity:.8;text-align:right}.layout>div>.card+.card{margin-top:16px}
 
 .profile-language img.profile-language-flag{display:block;width:32px;height:22px;flex:0 0 32px;object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px var(--line);}
+
+/* Project visuals follow the published portfolio palette in either color mode. */
+.portfolio-pro .compact-project .project-cover-link{display:block;width:100%;max-width:none;align-self:stretch}
+.portfolio-pro .compact-project .project-cover{width:100%;height:clamp(150px,18vw,230px);max-height:none;aspect-ratio:auto}
+.project-abstract{width:100%;background-color:var(--soft);background-image:linear-gradient(color-mix(in srgb,var(--accent) 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 9%,transparent) 1px,transparent 1px),radial-gradient(ellipse at 75% 15%,color-mix(in srgb,var(--accent) 24%,var(--soft)),transparent 65%)}
+.abstract-window{background:var(--card);border-color:color-mix(in srgb,var(--accent) 36%,var(--line));box-shadow:0 20px 40px color-mix(in srgb,var(--fg) 10%,transparent)}
+.abstract-title i{background:var(--accent)}
+.abstract-body>div:first-child{background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.abstract-body b{background:color-mix(in srgb,var(--accent) 30%,var(--card))}
+.abstract-nodes i{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.project-number{color:var(--accent);background:var(--card);border-color:var(--line)}
+.showcase-browser,.showcase-blueprint{background:var(--bg);color:var(--fg);border-color:var(--line);box-shadow:var(--shadow)}
+.showcase-browser img{background:var(--bg)}
+.showcase-browser-bar{background:var(--soft);color:var(--muted)}
+.showcase-browser-bar i{background:var(--accent)}
+.showcase-blueprint{background:radial-gradient(color-mix(in srgb,var(--accent) 18%,transparent) 1px,transparent 1px) 0 0/18px 18px,var(--bg)}
+.showcase-blueprint-label,.showcase-blueprint-nodes span{color:var(--accent)}
+.showcase-blueprint>small,.showcase-blueprint-nodes small{color:var(--muted)}
+.showcase-blueprint-nodes>div{background:var(--card);border-color:var(--line)}
+.gallery-preview.showcase-frame-mobile,.gallery-preview.showcase-frame-desktop{background:var(--bg);border-color:var(--line)}
+.architecture-canvas{--diagram-bg:var(--bg);--diagram-node:var(--card);--diagram-line:var(--line);--diagram-icon:var(--soft);--diagram-accent:var(--accent);--diagram-fg:var(--fg);--diagram-muted:var(--muted)}
+.diagram-scroll,.diagram-minimap svg{background:var(--diagram-bg)}
+.diagram-minimap svg{border-color:var(--diagram-line)}
+@media(max-width:850px){.portfolio-pro .compact-project .project-cover{height:clamp(150px,36vw,230px)}}

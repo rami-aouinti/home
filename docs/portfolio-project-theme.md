@@ -1,0 +1,2 @@
+# Project palette integration
+Project cards, generated covers, blueprint, screenshot frames, canvas nodes and minimap use the active global light/dark palette. Uploaded screenshots are not recolored. Connection categories retain fixed semantic colors. SVG export resolves theme CSS variables to concrete colors so downloaded diagrams do not depend on portfolio styles. The shared admin architecture editor inherits its local appearance rather than the published portfolio palette. Frontend-only change; visual browser verification pending.
