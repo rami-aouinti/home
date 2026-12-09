@@ -5,9 +5,10 @@ use Doctrine\DBAL\Connection;
 /** Metadata only. File transfers are deliberately not exposed. */
 final readonly class VaultReadModel {
  public function __construct(private Connection $db,private VaultQuota $quota,private VaultBinaryVersions $versions){}
- public function summary(int $owner):array {
+ public function summary(int $owner,string $today):array {
   $counts=$this->db->fetchAllAssociative('SELECT category,COUNT(*) AS total FROM workspace_document_record WHERE owner_id=? GROUP BY category',[$owner]);
-  return ['usage'=>$this->quota->usage($owner),'categories'=>array_map(static fn(array $r):array=>['category'=>$r['category'],'total'=>(int)$r['total']],$counts),'transfersEnabled'=>false,'maxFileBytes'=>VaultCrypto::MAX_BYTES];
+  $countsByStatus=$this->db->fetchAssociative("SELECT COALESCE(SUM(status='needed'),0) AS needed,COALESCE(SUM(status<>'archived' AND expires_on<?),0) AS expired,COALESCE(SUM(status<>'archived' AND expires_on BETWEEN ? AND DATE_ADD(?,INTERVAL 30 DAY)),0) AS expiring,COALESCE(SUM(status='archived'),0) AS archived FROM workspace_document_record WHERE owner_id=?",[$today,$today,$today,$owner]);
+  return ['today'=>$today,'attention'=>array_map('intval',$countsByStatus?:[]),'usage'=>$this->quota->usage($owner),'categories'=>array_map(static fn(array $r):array=>['category'=>$r['category'],'total'=>(int)$r['total']],$counts),'transfersEnabled'=>false,'maxFileBytes'=>VaultCrypto::MAX_BYTES];
  }
  public function attachments(int $owner,string $document):?array {
   if($this->db->fetchOne('SELECT id FROM workspace_document_record WHERE owner_id=? AND id=?',[$owner,$document])===false)return null;
