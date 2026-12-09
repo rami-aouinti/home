@@ -13,9 +13,17 @@ trap 'if [[ -n "$was_running" ]]; then compose start api >/dev/null || echo "Res
 compose stop api
 docker exec bro-world-platform-mysql-shared-1 sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF --databases portfolio' | gzip -c > "$target/database.sql.gz"
 compose run --rm --no-deps --entrypoint tar api -C /app/var -czf - media cv private-vault > "$target/assets.tar.gz"
+# Include the staged vault schema if provisioned. Do not copy encryption keys.
+vault_exists=$(docker exec bro-world-platform-mysql-shared-1 sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name=CHAR(119,111,114,107,115,112,97,99,101,95,118,97,117,108,116)"' | tr -d '[:space:]')
+if [[ "$vault_exists" == 1 ]]; then
+ docker exec bro-world-platform-mysql-shared-1 sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF --databases workspace_vault' | gzip -c > "$target/vault.sql.gz"
+ gzip -t "$target/vault.sql.gz"
+elif [[ "$vault_exists" != 0 ]]; then
+ echo 'Unexpected vault schema detection result' >&2; exit 1
+fi
 gzip -t "$target/database.sql.gz"
 tar -tzf "$target/assets.tar.gz" >/dev/null
-(cd "$target" && sha256sum database.sql.gz assets.tar.gz > SHA256SUMS)
+(cd "$target" && files=(database.sql.gz assets.tar.gz); [[ ! -f vault.sql.gz ]] || files+=(vault.sql.gz); sha256sum "${files[@]}" > SHA256SUMS)
 if [[ -n "$was_running" ]]; then compose start api; fi
 trap - EXIT
 echo "Backup complete: $target"
