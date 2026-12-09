@@ -55,6 +55,36 @@ final readonly class MediaController
    return $item===null?$this->json(['error'=>'Not found'],404):$this->json($item);
   } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid destination'],422); }
  }
+
+ #[Route('/api/v1/admin/media/folders/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
+ public function editFolder(string $id,Request $request): JsonResponse
+ {
+  try {
+   $body=$request->toArray();
+   if (!is_string($body['name']??null)||!array_key_exists('parentId',$body)||($body['parentId']!==null&&!is_string($body['parentId']))) { throw new \InvalidArgumentException('Invalid folder data'); }
+   return $this->json($this->media->editFolder($id,$body['name'],$body['parentId']));
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid folder name or hierarchy'],422); }
+ }
+ #[Route('/api/v1/admin/media/{id}/rename',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
+ public function rename(string $id,Request $request): JsonResponse
+ {
+  try {
+   $body=$request->toArray();
+   if (!is_string($body['name']??null)) { throw new \InvalidArgumentException('Invalid name'); }
+   $item=$this->media->renameAsset($id,$body['name']);
+   return $item===null?$this->json(['error'=>'Not found'],404):$this->json($item);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid filename; keep the original extension'],422); }
+ }
+ #[Route('/api/v1/admin/media/batch/move',methods:['PUT'])]
+ public function batchMove(Request $request): JsonResponse
+ {
+  if (strlen($request->getContent())>8192) { return $this->json(['error'=>'Request too large'],413); }
+  try {
+   $body=$request->toArray();
+   if (!is_array($body['ids']??null)||!array_key_exists('folderId',$body)||($body['folderId']!==null&&!is_string($body['folderId']))) { throw new \InvalidArgumentException('Invalid selection'); }
+   return $this->json(['moved'=>$this->media->moveAssets($body['ids'],$body['folderId'])]);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid selection or destination'],422); }
+ }
  private function serve(?array $file): Response
  {
   if ($file===null) { return $this->json(['error'=>'Not found'],404); }
