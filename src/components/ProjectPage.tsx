@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {ProjectHero,ProjectDocumentation,ProjectPagination} from './ProjectShowcase';
 import {DynamicProjects} from './DynamicContent';
 import {ArchitectureExplorer,ProjectGallery} from './ProjectExperience';
-import {request} from '../api';
+import {loadPublicProjects} from '../publicContent';
 import type {Project,Technology} from '../publicContent';
 import type {Translate} from './Branding';
 export function fallbackProjects(t:Translate):Project[]{
@@ -11,7 +11,7 @@ export function fallbackProjects(t:Translate):Project[]{
 }
 export function ProjectPage({id,lang,t,technology}:{id:string;lang:number;t:Translate;technology?:Technology}){
  const [state,setState]=useState<{items:Project[];failed:boolean}|null>(null);
- useEffect(()=>{let live=true;request<{project:{items:Project[]}}>('/project/'+(lang?'en':'de')).then(r=>{if(live)setState({items:r.project.items,failed:false})}).catch(()=>{if(live)setState({items:[],failed:true})});return()=>{live=false}},[lang]);
+ useEffect(()=>{let live=true;loadPublicProjects(lang?'en':'de').then(r=>{if(live)setState({items:r.project.items,failed:false})}).catch(()=>{if(live)setState({items:[],failed:true})});return()=>{live=false}},[lang]);
  const fallback=fallbackProjects(t).find(x=>x.id===id);
  const p=state&&!state.failed?state.items.find(x=>x.id===id):state?.failed?undefined:fallback;
  const published=state&&!state.failed?state.items:state?.failed?[]:fallbackProjects(t);
