@@ -28,6 +28,8 @@ final readonly class ConnectionStore
   return $cipher===null?null:$this->vault->open($owner,$purpose,$cipher);
  }
  public function remove(int $owner): void {
+  $this->db->delete('workspace_google_sync_run',['owner_id'=>$owner]);
+  $this->db->delete('workspace_google_sync_source',['owner_id'=>$owner]);
   $this->db->delete('workspace_google_event',['owner_id'=>$owner]);
   $this->db->delete('workspace_google_connection',['owner_id'=>$owner]);
   $this->db->delete('workspace_google_oauth_state',['owner_id'=>$owner]);

@@ -12,7 +12,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/api/v1/admin/workspace/calendar/google')]
 final readonly class GoogleStatusController
 {
- public function __construct(private GoogleConfig $config,private ConnectionStore $connections,private GoogleAuthorization $authorization,private \App\Calendar\Google\GoogleCalendarImport $import) {}
+ public function __construct(private GoogleConfig $config,private ConnectionStore $connections,private GoogleAuthorization $authorization,private \App\Calendar\Google\GoogleCalendarImport $import,private \App\Calendar\Google\GoogleSyncStore $sync,private \App\Calendar\Google\GoogleSyncRunner $runner) {}
  private function json(array $data,int $status=200): JsonResponse {return new JsonResponse($data,$status,['Cache-Control'=>'no-store','Referrer-Policy'=>'no-referrer']);}
  private function session(Request $r): string {
   if (!preg_match('/^Bearer +([a-f0-9]{64})$/iD',$r->headers->get('Authorization',''),$m)) {throw new \InvalidArgumentException('Invalid session');}
@@ -50,6 +50,22 @@ final readonly class GoogleStatusController
    return $this->import->import($user->id,$b['calendarId'],$b['from'],$b['until']);
   });
  }
+ #[Route('/sources',methods:['GET'])]
+ public function sources(#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(fn()=>['items'=>$this->sync->sources($user->id)],false);}
+ #[Route('/sources',methods:['POST'])]
+ public function select(Request $r,#[CurrentUser] AdminUser $user): JsonResponse {
+  return $this->handle(function()use($r,$user):array {
+   if(strlen($r->getContent())>4096){throw new \InvalidArgumentException('Request too large');}
+   $b=$r->toArray();if(!is_string($b['calendarId']??null)){throw new \InvalidArgumentException('Calendar required');}
+   return ['items'=>$this->runner->select($user->id,$b['calendarId'])];
+  });
+ }
+ #[Route('/sources/{id}',requirements:['id'=>'[a-f0-9]{64}'],methods:['DELETE'])]
+ public function removeSource(string $id,#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(function()use($id,$user):array {$this->sync->remove($user->id,$id);return ['status'=>'removed'];},false);}
+ #[Route('/sources/{id}/sync',requirements:['id'=>'[a-f0-9]{64}'],methods:['POST'])]
+ public function syncNow(string $id,#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(fn()=>$this->runner->runOne($user->id,$id,true));}
+ #[Route('/history',methods:['GET'])]
+ public function history(#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(fn()=>['items'=>$this->sync->history($user->id)],false);}
  #[Route('/connection',methods:['DELETE'])]
  public function disconnect(#[CurrentUser] AdminUser $user): JsonResponse {return $this->handle(fn()=>$this->authorization->disconnect($user->id),false);}
 }

@@ -16,8 +16,13 @@ final readonly class GoogleImportStore
    if($old===false){$this->db->insert('workspace_google_event',$data+['id'=>bin2hex(random_bytes(16)),'owner_id'=>$owner,'calendar_hash'=>$hash,'event_hash'=>$key]);$created++;}
    else {$this->db->update('workspace_google_event',$data,['id'=>$old,'owner_id'=>$owner]);$updated++;}
   }
-  // Do not infer deletions from a bounded window: moved events and revoked access need reconciliation in 03E.4.
-  return ['created'=>$created,'updated'=>$updated,'received'=>count($seen),'from'=>$a.' UTC','until'=>$b.' UTC'];
+  // A complete, successful expanded-event snapshot is authoritative for timed overlaps.
+  // All-day boundaries use the provider calendar timezone, which may differ from the workspace;
+  // only reconcile fully interior all-day dates to avoid deleting boundary events.
+  $localFrom=$from->modify('+1 day')->format('Y-m-d');$localUntil=$until->modify('-1 day')->format('Y-m-d');
+  $cached=$this->db->fetchAllAssociative('SELECT id,event_hash FROM workspace_google_event WHERE owner_id=? AND calendar_hash=? AND ((all_day=0 AND start_at<? AND end_at>?) OR (all_day=1 AND start_date>=? AND end_date<=?))',[$owner,$hash,$b,$a,$localFrom,$localUntil]);
+  $removed=0;foreach($cached as $item){if(!isset($seen[$item['event_hash']])){$removed+=$this->db->delete('workspace_google_event',['owner_id'=>$owner,'id'=>$item['id']]);}}
+  return ['created'=>$created,'updated'=>$updated,'removed'=>$removed,'received'=>count($seen),'from'=>$a.' UTC','until'=>$b.' UTC'];
  }
  public function list(int $owner,string $from,string $until,\DateTimeZone $zone): array {
   $utc=new \DateTimeZone('UTC');$a=(new \DateTimeImmutable($from,$zone))->setTimezone($utc)->format('Y-m-d H:i:s');$b=(new \DateTimeImmutable($until,$zone))->setTimezone($utc)->format('Y-m-d H:i:s');
