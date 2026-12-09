@@ -13,7 +13,7 @@ final readonly class DocumentInventory {
   $where='owner_id=?';$params=[$owner];
   if($category!==''){$where.=' AND category=?';$params[]=$category;}
   if($query!==''){$where.=' AND LOCATE(?,title)>0';$params[]=$query;}
-  return ['items'=>$this->db->fetchAllAssociative('SELECT id,title,category,status,revision,updated_at FROM workspace_document_record WHERE '.$where.' ORDER BY updated_at DESC,id DESC LIMIT 30 OFFSET '.(($page-1)*30),$params),'total'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM workspace_document_record WHERE '.$where,$params),'page'=>$page,'pageSize'=>30,'storageEnabled'=>false];
+  return ['items'=>$this->db->fetchAllAssociative('SELECT id,title,category,status,revision,updated_at,(SELECT COUNT(*) FROM workspace_vault_attachment a WHERE a.owner_id=workspace_document_record.owner_id AND a.document_id=workspace_document_record.id) AS attachment_count FROM workspace_document_record WHERE '.$where.' ORDER BY updated_at DESC,id DESC LIMIT 30 OFFSET '.(($page-1)*30),$params),'total'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM workspace_document_record WHERE '.$where,$params),'page'=>$page,'pageSize'=>30,'storageEnabled'=>false];
  }
  public function save(int $owner,?string $id,array $body):?array{
   $title=$body['title']??null;$category=$body['category']??null;$status=$body['status']??null;
