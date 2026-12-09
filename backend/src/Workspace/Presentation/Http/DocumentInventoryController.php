@@ -9,7 +9,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/api/v1/admin/workspace/documents')]
 final readonly class DocumentInventoryController {
- public function __construct(private DocumentInventory $store,private \App\Workspace\Infrastructure\VaultReadModel $vault){}
+ public function __construct(private DocumentInventory $store,private \App\Workspace\Infrastructure\VaultReadModel $vault,private \App\Workspace\Infrastructure\DocumentVersions $versions){}
  private function json(array $data,int $status=200):JsonResponse{return new JsonResponse($data,$status,['Cache-Control'=>'no-store']);}
  private function handle(callable $fn):JsonResponse{try{return $fn();}catch(\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e){return $this->json(['error'=>$e->getMessage()],422);}}
  private function body(Request $r):array{if(strlen($r->getContent())>4096)throw new \InvalidArgumentException('Request too large');return $r->toArray();}
@@ -19,6 +19,10 @@ final readonly class DocumentInventoryController {
  public function summary(#[CurrentUser] AdminUser $user):JsonResponse{return $this->json($this->vault->summary($user->id));}
  #[Route('/{id}/attachments',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
  public function attachments(string $id,#[CurrentUser] AdminUser $user):JsonResponse{$data=$this->vault->attachments($user->id,$id);return $data===null?$this->json(['error'=>'Not found'],404):$this->json($data);}
+ #[Route('/{id}/versions',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
+ public function versions(string $id,Request $r,#[CurrentUser] AdminUser $user):JsonResponse{$data=$this->versions->list($user->id,$id,max(1,min(1000,$r->query->getInt('page',1))));return $data===null?$this->json(['error'=>'Not found'],404):$this->json($data);}
+ #[Route('/{id}/versions/{version}/restore',requirements:['id'=>'[a-f0-9]{32}','version'=>'[1-9][0-9]{0,8}'],methods:['POST'])]
+ public function restore(string $id,int $version,Request $r,#[CurrentUser] AdminUser $user):JsonResponse{return $this->handle(function()use($id,$version,$r,$user){$v=$this->versions->restore($user->id,$id,$version,EventRules::revision($this->body($r)['revision']??null));return $v===null?$this->json(['error'=>'Revision conflict or missing record'],409):$this->json($v);});}
  #[Route('',methods:['POST'])]
  public function create(Request $r,#[CurrentUser] AdminUser $user):JsonResponse{return $this->handle(fn()=>$this->json($this->store->save($user->id,null,$this->body($r))??[],201));}
  #[Route('/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]

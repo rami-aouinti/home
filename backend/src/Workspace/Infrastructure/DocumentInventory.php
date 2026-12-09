@@ -6,7 +6,7 @@ use App\Calendar\Domain\EventRules;
 final readonly class DocumentInventory {
  public const CATEGORIES=['cv','cover_letter','diploma','certificate','contract','administrative','other'];
  public const STATUSES=['needed','available','archived'];
- public function __construct(private Connection $db){}
+ public function __construct(private Connection $db,private DocumentVersions $versions){}
  public function list(int $owner,int $page,string $category,string $query):array{
   if($category!==''&&!in_array($category,self::CATEGORIES,true))throw new \InvalidArgumentException('Invalid category');
   if(strlen($query)>200||!preg_match('//u',$query))throw new \InvalidArgumentException('Invalid search');
@@ -22,6 +22,7 @@ final readonly class DocumentInventory {
   return $this->db->transactional(function()use($owner,$id,$body,$data,$now):?array{
    if($id===null){$id=bin2hex(random_bytes(16));$this->db->insert('workspace_document_record',$data+['id'=>$id,'owner_id'=>$owner,'revision'=>1,'created_at'=>$now]);}
    else{$rev=EventRules::revision($body['revision']??null);if($this->db->update('workspace_document_record',$data+['revision'=>$rev+1],['owner_id'=>$owner,'id'=>$id,'revision'=>$rev])!==1)return null;}
+   $this->versions->snapshot($owner,$id);
    return $this->db->fetchAssociative('SELECT id,title,category,status,revision,updated_at FROM workspace_document_record WHERE owner_id=? AND id=?',[$owner,$id])?:null;
   });
  }
