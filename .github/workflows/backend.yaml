@@ -75,7 +75,20 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"wrong"}' "$URL/login")" = 401
           TOKEN=$(curl -fsS -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"ci-only-password-123"}' "$URL/login" | jq -er .accessToken)
           curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/me" | jq -e '.roles | index("ROLE_ADMIN") != null'
+          VAULT_URL="$URL/workspace/documents/0123456789abcdef0123456789abcdef/attachments"
+          VAULT_DOWNLOAD="$VAULT_URL/abcdef0123456789abcdef0123456789/download"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$VAULT_URL")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$VAULT_DOWNLOAD")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" "$VAULT_URL")" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$VAULT_DOWNLOAD")" = 403
           docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console workspace:access admin@example.test grant
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" "$VAULT_URL")" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$VAULT_DOWNLOAD")" = 503
+          curl -s -D /tmp/vault-ci-headers -o /tmp/vault-ci-body -H "Authorization: Bearer $TOKEN" "$VAULT_DOWNLOAD"
+          grep -qi '^cache-control:.*no-store' /tmp/vault-ci-headers
+          grep -qi '^x-content-type-options: nosniff' /tmp/vault-ci-headers
+          jq -e '.error == "Transfers unavailable"' /tmp/vault-ci-body
+          rm -f /tmp/vault-ci-headers /tmp/vault-ci-body
           WORKSPACE="$URL/workspace"
           curl -fsS -H "Authorization: Bearer $TOKEN" "$WORKSPACE/security" | jq -e '(.sessions | length == 1) and .sessions[0].current and (.policy.mfaEnabled == false)'
           OTHER=$(curl -fsS -H 'Content-Type: application/json' -d '{"email":"admin@example.test","password":"ci-only-password-123"}' "$URL/login" | jq -er .accessToken)
