@@ -1,3 +1,8 @@
 doctrine:
   dbal:
-    url: '%env(DATABASE_URL)%'
+    default_connection: default
+    connections:
+      default:
+        url: '%env(DATABASE_URL)%'
+      vault:
+        url: '%env(WORKSPACE_VAULT_DATABASE_URL)%'

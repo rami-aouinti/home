@@ -1,4 +1,5 @@
 parameters:
+  env(WORKSPACE_VAULT_DATABASE_URL): 'mysql://disabled:disabled@127.0.0.1:3306/workspace_vault?serverVersion=8.0.33'
   env(PORTFOLIO_CONTACT_ENABLED): '0'
 services:
   _defaults:
