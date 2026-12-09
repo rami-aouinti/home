@@ -17,6 +17,12 @@ final class InterviewRules {
   $id=$body['opportunity_id']??null;if($id!==null&&(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)))throw new \InvalidArgumentException('Invalid application');
   $data['opportunity_id']=$id;
   $rating=$body['rating']??null;if($rating!==null&&(!is_int($rating)||$rating<1||$rating>5))throw new \InvalidArgumentException('Rating must be 1–5');
-  $data['rating']=$rating;return $data;
+  $data['rating']=$rating;
+  if(array_key_exists('checklist',$body)){
+   $list=$body['checklist'];if(!is_array($list)||!array_is_list($list)||count($list)>30)throw new \InvalidArgumentException('Invalid checklist');
+   $seen=[];$items=[];foreach($list as $item){if(!is_array($item)||!is_string($item['id']??null)||!preg_match('/^[a-f0-9]{32}$/D',$item['id'])||isset($seen[$item['id']])||!is_string($item['title']??null)||trim($item['title'])===''||strlen($item['title'])>200||!preg_match('//u',$item['title'])||!is_bool($item['done']??null))throw new \InvalidArgumentException('Invalid checklist item');$seen[$item['id']]=true;$items[]=['id'=>$item['id'],'title'=>trim($item['title']),'done'=>$item['done']];}
+   $data['checklist']=json_encode($items,JSON_THROW_ON_ERROR);
+  }
+  return $data;
  }
 }
