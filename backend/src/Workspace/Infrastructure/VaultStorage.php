@@ -24,25 +24,27 @@ final readonly class VaultStorage
   if(realpath(self::ROOT)!==self::ROOT||!is_dir(self::ROOT)||!is_writable(self::ROOT)||(fileperms(self::ROOT)&0077)!==0)throw new \RuntimeException('Vault directory unavailable or permissions unsafe');
   return self::ROOT.'/'.$id.'.enc';
  }
- public function put(int $owner,string $plain):string
+ public function activeVersion():int
  {
-  $raw=getenv('WORKSPACE_VAULT_KEY_VERSION')?:'1';if(!preg_match('/^[1-9][0-9]{0,3}$/D',$raw))throw new \RuntimeException('Invalid active key version');$version=(int)$raw;
-  $key=$this->key($version);$id=bin2hex(random_bytes(16));$path=$this->path($id);
+  $raw=getenv('WORKSPACE_VAULT_KEY_VERSION')?:'1';if(!preg_match('/^[1-9][0-9]{0,3}$/D',$raw))throw new \RuntimeException('Invalid active key version');$version=(int)$raw;$this->key($version);return $version;
+ }
+ public function putReserved(int $owner,string $id,string $plain,int $version):void
+ {
+  $key=$this->key($version);$path=$this->path($id);
   $envelope=$this->crypto->seal($plain,$key,$owner,$id,$version);
   $temp=tempnam(self::ROOT,'.pending-');if($temp===false)throw new \RuntimeException('Vault temporary file failed');
   try{
    if(!chmod($temp,0600)||file_put_contents($temp,$envelope,LOCK_EX)!==strlen($envelope))throw new \RuntimeException('Vault write failed');
    if(!link($temp,$path))throw new \RuntimeException('Vault publish failed');
   }finally{if(is_file($temp))unlink($temp);}
-  return $id;
  }
- public function read(int $owner,string $id):string
+ public function read(int $owner,string $id,int $expectedVersion):string
  {
   $path=$this->path($id);
   if(is_link($path)||!is_file($path))throw new \RuntimeException('Vault object unavailable');
   $size=filesize($path);if($size===false||$size>VaultCrypto::MAX_BYTES+VaultCrypto::HEADER_BYTES)throw new \RuntimeException('Invalid vault object size');
   $data=file_get_contents($path,false,null,0,VaultCrypto::MAX_BYTES+VaultCrypto::HEADER_BYTES+1);
   if($data===false)throw new \RuntimeException('Vault read failed');
-  $version=VaultCrypto::version($data);return $this->crypto->open($data,$this->key($version),$owner,$id,$version);
+  $version=VaultCrypto::version($data);if($version!==$expectedVersion)throw new \RuntimeException('Vault key version mismatch');return $this->crypto->open($data,$this->key($version),$owner,$id,$version);
  }
 }

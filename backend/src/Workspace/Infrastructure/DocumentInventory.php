@@ -25,5 +25,5 @@ final readonly class DocumentInventory {
    return $this->db->fetchAssociative('SELECT id,title,category,status,revision,updated_at FROM workspace_document_record WHERE owner_id=? AND id=?',[$owner,$id])?:null;
   });
  }
- public function delete(int $owner,string $id,int $revision):bool{return $this->db->delete('workspace_document_record',['owner_id'=>$owner,'id'=>$id,'revision'=>$revision])===1;}
+ public function delete(int $owner,string $id,int $revision):bool{try{return $this->db->delete('workspace_document_record',['owner_id'=>$owner,'id'=>$id,'revision'=>$revision])===1;}catch(\Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException){throw new \InvalidArgumentException('Document has retained vault files');}}
 }
