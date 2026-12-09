@@ -60,3 +60,29 @@
 .media-image-editor fieldset{border:0;padding:0;margin:0;min-width:0}
 .studio .media-image-editor button[aria-pressed=true]{border-color:var(--studio-accent);color:var(--studio-accent)}
 @media(max-width:600px){.media-editor-previews{grid-template-columns:minmax(0,1fr)}}
+
+/* Media explorer owns its viewport; independent folder and content scrolling. */
+.studio:not(.office) .studio-module:has(>.media-office){overflow:hidden;padding:12px}
+.studio:not(.office) .media-office{height:100%;min-height:0;margin:0;padding:0;display:block}
+.studio:not(.office) .media-office .media-office-layout{height:100%;min-height:0;grid-template-columns:210px minmax(0,1fr);gap:12px;align-items:stretch}
+.studio:not(.office) .media-office .media-folder-tree{position:relative;inset:auto;min-height:0;max-height:none;overflow:auto;align-self:stretch;padding:10px;box-sizing:border-box;scrollbar-width:thin}
+.studio:not(.office) .media-office .media-office-content{min-height:0;overflow:auto;scrollbar-width:thin;padding:0 6px 12px 0}
+.studio:not(.office) .media-office .media-office-command{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--studio-bg);padding:0 0 10px;margin-bottom:8px;border-bottom:1px solid var(--studio-border)}
+.studio:not(.office) .media-office .media-breadcrumb{margin:0;min-width:0;flex:1}
+.media-office-actions{display:flex;gap:6px;flex-wrap:wrap}
+.studio:not(.office) .media-office :is(button,input,select){font-size:12px;line-height:1.35;min-height:32px;padding:6px 9px;border-radius:7px;box-sizing:border-box}
+.studio:not(.office) .media-office .media-folder-link{min-height:32px;padding-block:5px;margin:0}
+.studio:not(.office) .media-office .media-folder-tree h2{position:static;font-size:13px;margin:0 0 8px;padding:4px 8px;background:transparent}
+.studio:not(.office) .media-office .media-folder-tree form{display:grid;gap:6px}
+.studio:not(.office) .media-office .media-folder-tree label{margin:0;font-size:11px}
+.studio:not(.office) .media-office .media-upload-panel{padding:0;border:0;background:transparent;box-shadow:none;margin:0 0 10px}
+.studio:not(.office) .media-office .media-drop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:8px 12px;border-width:1px;border-radius:8px;text-align:left}
+.media-drop-label{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.media-drop-label strong{font-size:12px}.media-drop-label small{font-size:11px;opacity:.72}
+.studio:not(.office) .media-office .media-toolbar{margin:8px 0;gap:8px;align-items:end}
+.studio:not(.office) .media-office .media-toolbar label{margin:0;font-size:11px}
+.studio:not(.office) .media-office .media-toolbar button{margin:0}
+.studio:not(.office) .media-office .media-batch-bar{margin:8px 0;padding:6px 8px;gap:6px}
+.studio:not(.office) .media-office .media-check input{width:16px;height:16px;min-height:0;padding:0}
+.studio:not(.office) .media-office .media-file-menu-trigger{min-height:24px;padding:2px 6px}
+@media(max-width:850px){.studio:not(.office) .studio-module:has(>.media-office){overflow:auto}.studio:not(.office) .media-office{height:auto}.studio:not(.office) .media-office .media-office-layout{height:auto;grid-template-columns:minmax(0,1fr)}.studio:not(.office) .media-office .media-folder-tree{max-height:180px}.studio:not(.office) .media-office .media-office-content{overflow:visible}.studio:not(.office) .media-office .media-office-command{position:static}}
