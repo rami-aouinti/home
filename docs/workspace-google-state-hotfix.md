@@ -1,0 +1,2 @@
+# OAuth state callback hotfix
+The authorize endpoint stored SHA256(session + ':' + state), but consume looked up SHA256(state). This caused every otherwise valid callback to return 422. Both operations now use a single session-bound hash function. Existing pending states expire automatically; start a fresh authorization. No migration or credential rotation needed. CI regression exercises actual migrated DB, correct session, owner isolation, replay, expiry and PKCE. The test makes no external Google calls. Live authorization must be verified after deployment.
