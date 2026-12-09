@@ -19,3 +19,36 @@
 .office.studio .office-header{margin-bottom:18px;gap:8px}.office.studio .office-header button{padding:7px 10px;font-size:12px}
 .office-login .session-remember{display:flex;align-items:center;gap:8px}.office-login .session-remember input{width:auto}
 @media(max-width:760px){.office.studio,.office.studio.office-sidebar-collapsed{grid-template-columns:1fr}.office.studio .office-sidebar{position:static;height:auto;display:flex;flex-direction:column;overflow:visible}.office-sidebar-head{justify-content:space-between}.office-nav,.office-nav-group{flex-direction:row;align-items:center;overflow-x:auto}.office-sidebar .office-kicker{display:none}.office.studio .office-sidebar .office-nav button{width:auto;flex:none}.office-sidebar-foot{flex-direction:row;margin:0}.office.studio .office-sidebar-foot a,.office.studio .office-sidebar-foot button{width:auto}.office-sidebar-collapsed .office-sidebar-head{flex-direction:row}}
+
+/* Workspace navigation must not inherit the public portfolio's global nav layout. */
+.office.studio .office-sidebar .office-nav{
+ position:static;inset:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;
+ width:100%;max-width:none;min-height:0;margin:0;padding:0;gap:3px;
+ background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;
+ flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
+}
+.office.studio .office-sidebar .office-nav-group{width:100%;align-items:stretch;flex:none;margin:0;padding:0}
+.office.studio .office-sidebar .office-nav button,
+.office.studio .office-sidebar-foot button,
+.office.studio .office-sidebar-foot a{
+ display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;justify-items:start;gap:9px;
+ min-height:36px;padding:6px 9px;margin:0;flex:none;
+}
+.office.studio .office-sidebar .office-nav button svg,
+.office.studio .office-sidebar-foot svg{display:block;width:19px;height:19px;margin:0;justify-self:center}
+.office.studio .office-sidebar .office-kicker{margin:10px 9px 3px;padding:0}
+.office.studio .office-sidebar-head,.office.studio .office-sidebar-foot{flex:0 0 auto}
+.office.studio .office-sidebar-foot{margin-top:0}
+.office.studio.office-sidebar-collapsed .office-sidebar .office-nav button,
+.office.studio.office-sidebar-collapsed .office-sidebar-foot button,
+.office.studio.office-sidebar-collapsed .office-sidebar-foot a{grid-template-columns:1fr;justify-items:center;gap:0}
+@media(min-width:761px){
+ .office.studio{padding-bottom:0;min-height:100dvh;align-items:start}
+ .office.studio .office-sidebar{position:sticky;top:0;align-self:start;height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden;padding-bottom:12px}
+ .office.studio .office-content{padding-bottom:100px}
+}
+@media(max-width:760px){
+ .office.studio .office-sidebar .office-nav{flex-direction:row;align-items:center;flex:0 0 auto;overflow-x:auto;overflow-y:hidden}
+ .office.studio .office-sidebar .office-nav-group{width:auto;flex-direction:row;align-items:center}
+ .office.studio .office-sidebar .office-nav button,.office.studio .office-sidebar-foot button,.office.studio .office-sidebar-foot a{width:auto}
+}
