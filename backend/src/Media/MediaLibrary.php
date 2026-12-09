@@ -46,24 +46,24 @@ final readonly class MediaLibrary
  }
  public function find(string $id): ?array
  {
-  $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=?',[$id]); return $row===false?null:$this->view($row);
+  $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=? AND deleted_at IS NULL',[$id]); return $row===false?null:$this->view($row);
  }
- public function list(int $page,?string $folder=null,bool $scoped=false): array
+ public function list(int $page,?string $folder=null,bool $scoped=false,bool $trash=false): array
  {
-  $where=$scoped?($folder===null?' WHERE folder_id IS NULL':' WHERE folder_id=?'):'';
-  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT * FROM portfolio_media'.$where.' ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET '.(($page-1)*50),$scoped&&$folder!==null?[$folder]:[]));
+  $where=$trash?' WHERE deleted_at IS NOT NULL':' WHERE deleted_at IS NULL'.($scoped?($folder===null?' AND folder_id IS NULL':' AND folder_id=?'):'');
+  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT * FROM portfolio_media'.$where.' ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET '.(($page-1)*50),!$trash&&$scoped&&$folder!==null?[$folder]:[]));
  }
  private function view(array $row): array
  {
   $id=$row['id']; $ext=self::TYPES[$row['mime']]; $public=(bool)$row['published'];
-  return ['id'=>$id,'folderId'=>$row['folder_id']??null,'filename'=>$row['filename'],'mime'=>$row['mime'],'sizeBytes'=>(int)$row['size_bytes'],'sha256'=>$row['sha256'],'width'=>$row['width']===null?null:(int)$row['width'],'height'=>$row['height']===null?null:(int)$row['height'],'altDe'=>$row['alt_de'],'altEn'=>$row['alt_en'],'published'=>$public,'createdAt'=>$row['created_at'],'privateUrl'=>'/api/v1/admin/media/'.$id.'/file','publicUrl'=>$public?'/api/v1/media/'.$id.'.'.$ext:null,'thumbnailUrl'=>$row['width']===null?null:'/api/v1/admin/media/'.$id.'/thumbnail'];
+  return ['id'=>$id,'deletedAt'=>$row['deleted_at']??null,'folderId'=>$row['folder_id']??null,'filename'=>$row['filename'],'mime'=>$row['mime'],'sizeBytes'=>(int)$row['size_bytes'],'sha256'=>$row['sha256'],'width'=>$row['width']===null?null:(int)$row['width'],'height'=>$row['height']===null?null:(int)$row['height'],'altDe'=>$row['alt_de'],'altEn'=>$row['alt_en'],'published'=>$public,'createdAt'=>$row['created_at'],'privateUrl'=>'/api/v1/admin/media/'.$id.'/file','publicUrl'=>$public?'/api/v1/media/'.$id.'.'.$ext:null,'thumbnailUrl'=>$row['width']===null?null:'/api/v1/admin/media/'.$id.'/thumbnail'];
  }
  public function update(string $id,array $data): ?array
  {
   if ($this->find($id)===null) { return null; }
   foreach (['altDe','altEn'] as $field) { if (!is_string($data[$field]??null)||strlen($data[$field])>250) { throw new \InvalidArgumentException('Invalid alt text'); } }
   if (!is_bool($data['published']??null)) { throw new \InvalidArgumentException('Publication flag required'); }
-  $this->db->update('portfolio_media',['alt_de'=>trim($data['altDe']),'alt_en'=>trim($data['altEn']),'published'=>(int)$data['published']],['id'=>$id]);
+  $this->db->executeStatement('UPDATE portfolio_media SET alt_de=?,alt_en=?,published=? WHERE id=? AND deleted_at IS NULL',[trim($data['altDe']),trim($data['altEn']),(int)$data['published'],$id]);
   return $this->find($id);
  }
 
@@ -134,8 +134,23 @@ final readonly class MediaLibrary
   return $this->db->transactional(function () use ($ids,$folder): int {
    $this->assertFolder($folder);
    foreach ($ids as $id) {
-    if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media WHERE id=? FOR UPDATE',[$id])) { throw new \InvalidArgumentException('Asset not found'); }
+    if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$id])) { throw new \InvalidArgumentException('Asset not found'); }
     $this->db->update('portfolio_media',['folder_id'=>$folder],['id'=>$id]);
+   }
+   return count($ids);
+  });
+ }
+
+ public function trashAssets(array $ids,bool $restore=false): int
+ {
+  if (count($ids)<1||count($ids)>50) { throw new \InvalidArgumentException('Select 1 to 50 files'); }
+  foreach ($ids as $id) { if (!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)) { throw new \InvalidArgumentException('Invalid asset ID'); } }
+  $ids=array_values(array_unique($ids));sort($ids);
+  return $this->db->transactional(function () use ($ids,$restore): int {
+   foreach ($ids as $id) {
+    $row=$this->db->fetchAssociative('SELECT published,deleted_at FROM portfolio_media WHERE id=? FOR UPDATE',[$id]);
+    if ($row===false||($restore?($row['deleted_at']===null):($row['deleted_at']!==null||(bool)$row['published']))) { throw new \InvalidArgumentException('Only private active files can be trashed; only trashed files can be restored'); }
+    $this->db->update('portfolio_media',['deleted_at'=>$restore?null:gmdate('Y-m-d H:i:s')],['id'=>$id]);
    }
    return count($ids);
   });
