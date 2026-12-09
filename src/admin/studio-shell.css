@@ -1,0 +1,24 @@
+/* Admin-only shell: avoid the public nav and Workspace global selectors. */
+.studio:not(.office){grid-template-columns:220px minmax(0,1fr);align-items:start;min-height:100dvh}
+.studio:not(.office).compact-sidebar{grid-template-columns:66px minmax(0,1fr)}
+.studio:not(.office) .studio-sidebar{box-sizing:border-box;position:sticky;top:0;align-self:start;height:100dvh;min-height:100dvh;max-height:100dvh;padding:12px 10px;display:flex;flex-direction:column;align-items:stretch;gap:6px;overflow:hidden}
+.studio-sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 2px 10px;border-bottom:1px solid var(--studio-border);flex:none}
+.studio-sidebar-head .studio-brand{display:flex;align-items:baseline;gap:6px;font-size:27px;line-height:1;letter-spacing:-.06em;min-width:0;margin:0;padding:4px;color:var(--studio-accent)}
+.studio-sidebar-head .studio-brand span{font-size:13px;letter-spacing:.03em}
+.studio:not(.office) .studio-sidebar .studio-sidebar-toggle{width:30px;height:30px;min-height:30px;flex:none;padding:4px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px!important;background:transparent;color:var(--studio-accent)}
+.studio:not(.office) .studio-sidebar .studio-side-nav{position:static;inset:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;width:100%;max-width:none;min-height:0;margin:0;padding:0;gap:3px;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--studio-border) transparent}
+.studio-nav-group,.studio-sidebar-foot{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0}
+.studio-nav-group{width:100%;flex:none;margin:0;padding:0}
+.studio-sidebar .studio-nav-group small{margin:10px 9px 3px;padding:0;font-size:10px;letter-spacing:.12em;color:var(--studio-accent);font-weight:700}
+.studio:not(.office) .studio-sidebar .studio-side-nav button,.studio:not(.office) .studio-sidebar-foot button,.studio:not(.office) .studio-sidebar-foot a{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;justify-items:start;gap:9px;min-height:36px;height:auto;width:100%;margin:0;padding:6px 9px;box-sizing:border-box;border:1px solid transparent;border-radius:8px!important;background:transparent;color:var(--studio-fg);text-decoration:none;font-size:13px;line-height:1.25;font-weight:500;box-shadow:none;text-align:left;flex:none}
+.studio:not(.office) .studio-sidebar svg{width:19px;height:19px;display:block;margin:0;color:var(--studio-accent);justify-self:center;flex:none}
+.studio-sidebar .nav-label,.studio-sidebar .studio-public-label{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.studio:not(.office) .studio-sidebar .studio-side-nav button[aria-current=page]{background:color-mix(in srgb,var(--studio-accent) 13%,var(--studio-panel));border-color:color-mix(in srgb,var(--studio-accent) 32%,var(--studio-border));color:var(--studio-accent);font-weight:600}
+.studio:not(.office) .studio-sidebar .studio-side-nav button:hover,.studio:not(.office) .studio-sidebar-foot button:hover,.studio:not(.office) .studio-sidebar-foot a:hover,.studio:not(.office) .studio-sidebar-toggle:hover{background:var(--studio-bg);transform:none}
+.studio-sidebar-foot{flex:0 0 auto;margin:0;padding-top:8px;border-top:1px solid var(--studio-border)}
+.studio:not(.office).compact-sidebar .studio-sidebar-head{flex-direction:column}
+.studio:not(.office).compact-sidebar .studio-sidebar .studio-side-nav button,.studio:not(.office).compact-sidebar .studio-sidebar-foot button,.studio:not(.office).compact-sidebar .studio-sidebar-foot a{grid-template-columns:1fr;justify-items:center;gap:0;padding:7px}
+.studio:not(.office) .studio-main{padding:16px clamp(16px,3vw,36px);min-width:0}
+.studio:not(.office) .studio-top{gap:8px;margin-bottom:18px;padding:8px 0}
+.studio:not(.office) .studio-top button{padding:7px 10px;font-size:12px}
+@media(max-width:760px){.studio:not(.office),.studio:not(.office).compact-sidebar{grid-template-columns:minmax(0,1fr)}.studio:not(.office) .studio-sidebar{position:static;height:auto;min-height:0;max-height:none;overflow:visible}.studio:not(.office) .studio-sidebar .studio-side-nav{flex-direction:row;align-items:center;flex:0 0 auto;overflow-x:auto;overflow-y:hidden}.studio-nav-group{flex-direction:row;align-items:center;width:auto}.studio-sidebar .studio-nav-group small{display:none}.studio:not(.office) .studio-sidebar .studio-side-nav button,.studio:not(.office) .studio-sidebar-foot button,.studio:not(.office) .studio-sidebar-foot a{width:auto}.studio-sidebar-foot{flex-direction:row;flex-wrap:wrap}.studio:not(.office).compact-sidebar .studio-sidebar-head{flex-direction:row}.studio:not(.office) .studio-main{padding:12px}}
