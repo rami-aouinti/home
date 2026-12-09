@@ -41,3 +41,12 @@
 .studio .media-list-view .media-selectable .media-check{top:50%;transform:translateY(-50%)}
 .studio .media-list-view .media-selectable>.media-tile{padding-right:36px}
 .media-folder-edit{margin-top:10px}
+
+.studio .media-file-menu-trigger{position:absolute;top:7px;left:7px;z-index:3;padding:3px 8px;line-height:1.2;background:var(--studio-panel);border-radius:6px;font-size:17px}
+.media-file-menu{position:absolute;top:35px;left:7px;z-index:12;display:grid;gap:3px;min-width:145px;max-width:calc(100% - 14px);padding:5px;border:1px solid var(--studio-border);border-radius:8px;background:var(--studio-panel);box-shadow:0 10px 24px #0004}
+.studio .media-file-menu button{padding:7px 9px;text-align:left;font-size:12px;border-color:transparent;background:transparent}
+.studio .media-file-menu button:hover:not(:disabled){background:var(--studio-bg);color:var(--studio-accent)}
+.studio .media-list-view .media-file-menu-trigger{left:auto;right:36px;top:50%;transform:translateY(-50%)}
+.studio .media-list-view .media-selectable>.media-tile{padding-right:72px}
+.studio .media-list-view .media-file-menu{left:auto;right:36px}
+.media-office .studio-panel[hidden]{display:none}
