@@ -36,7 +36,7 @@ final readonly class IsolatedVaultRepository {
  }
  public function objects(int $owner,string $document):array {
   $this->identity($owner,$document);
-  return $this->db->fetchAllAssociative('SELECT id,version_no,size_bytes,key_version,state,mime,scan_state,scanned_at,created_at FROM vault_object WHERE owner_id=? AND document_id=? ORDER BY version_no DESC LIMIT 200',[$owner,$document]);
+  return $this->db->fetchAllAssociative('SELECT id,version_no,size_bytes,key_version,state,mime,scan_state,scanned_at,scan_attempts,created_at FROM vault_object WHERE owner_id=? AND document_id=? ORDER BY version_no DESC LIMIT 200',[$owner,$document]);
  }
  public function object(int $owner,string $document,string $id):?array {
   $this->identity($owner,$document,$id);
@@ -44,8 +44,12 @@ final readonly class IsolatedVaultRepository {
  }
  public function selection(int $owner,string $document):array {
   $this->identity($owner,$document);
-  $row=$this->db->fetchAssociative("SELECT s.revision,CASE WHEN o.state='committed' AND o.scan_state='cleared' THEN s.object_id ELSE NULL END AS active_id FROM vault_selection s LEFT JOIN vault_object o ON o.owner_id=s.owner_id AND o.document_id=s.document_id AND o.id=s.object_id WHERE s.owner_id=? AND s.document_id=?",[$owner,$document]);
+  $row=$this->db->fetchAssociative("SELECT s.revision,CASE WHEN o.state='committed' AND o.scan_state='cleared' AND o.scanned_at BETWEEN DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 DAY) AND UTC_TIMESTAMP() THEN s.object_id ELSE NULL END AS active_id FROM vault_selection s LEFT JOIN vault_object o ON o.owner_id=s.owner_id AND o.document_id=s.document_id AND o.id=s.object_id WHERE s.owner_id=? AND s.document_id=?",[$owner,$document]);
   return ['revision'=>(int)($row['revision']??0),'activeId'=>$row['active_id']??null];
+ }
+ public function history(int $owner,string $document,int $page):array {
+  $this->identity($owner,$document);$page=max(1,min(1000,$page));
+  return ['items'=>$this->db->fetchAllAssociative('SELECT e.revision,e.object_id,o.version_no,e.created_at FROM vault_selection_event e JOIN vault_object o ON o.owner_id=e.owner_id AND o.document_id=e.document_id AND o.id=e.object_id WHERE e.owner_id=? AND e.document_id=? ORDER BY e.revision DESC LIMIT 30 OFFSET '.(($page-1)*30),[$owner,$document]),'total'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM vault_selection_event WHERE owner_id=? AND document_id=?',[$owner,$document]),'page'=>$page];
  }
  /** Only for a trusted scanner worker after content authentication. */
  public function recordVerdict(int $owner,string $document,string $id,string $verdict):bool {
@@ -53,7 +57,7 @@ final readonly class IsolatedVaultRepository {
   if(!in_array($verdict,['cleared','infected','error'],true))throw new \InvalidArgumentException('Invalid verdict');
   return $this->db->transactional(function()use($owner,$document,$id,$verdict):bool{
    $now=gmdate('Y-m-d H:i:s');
-   $n=$this->db->executeStatement("UPDATE vault_object SET scan_state=?,scanned_at=?,scan_attempts=scan_attempts+1 WHERE owner_id=? AND document_id=? AND id=? AND state='committed' AND scan_state IN ('quarantined','error')",[$verdict,$now,$owner,$document,$id]);
+   $n=$this->db->executeStatement("UPDATE vault_object SET scan_state=?,scanned_at=?,scan_attempts=scan_attempts+1 WHERE owner_id=? AND document_id=? AND id=? AND state='committed' AND (scan_state IN ('quarantined','error') OR (scan_state='cleared' AND (scanned_at IS NULL OR scanned_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 DAY))))",[$verdict,$now,$owner,$document,$id]);
    if($n!==1)return false;
    $this->db->insert('vault_scan_event',['owner_id'=>$owner,'document_id'=>$document,'object_id'=>$id,'verdict'=>$verdict,'created_at'=>$now]);return true;
   });
@@ -65,7 +69,7 @@ final readonly class IsolatedVaultRepository {
    if($this->db->fetchOne('SELECT document_id FROM vault_document WHERE owner_id=? AND document_id=? FOR UPDATE',[$owner,$document])===false)return null;
    $current=$this->db->fetchAssociative('SELECT revision,object_id FROM vault_selection WHERE owner_id=? AND document_id=?',[$owner,$document]);
    if((int)($current['revision']??0)!==$revision)return null;
-   if($this->db->fetchOne("SELECT id FROM vault_object WHERE owner_id=? AND document_id=? AND id=? AND state='committed' AND scan_state='cleared' FOR UPDATE",[$owner,$document,$id])===false)throw new \InvalidArgumentException('Object not eligible');
+   if($this->db->fetchOne("SELECT id FROM vault_object WHERE owner_id=? AND document_id=? AND id=? AND state='committed' AND scan_state='cleared' AND scanned_at BETWEEN DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 DAY) AND UTC_TIMESTAMP() FOR UPDATE",[$owner,$document,$id])===false)throw new \InvalidArgumentException('Object not eligible');
    if(($current['object_id']??null)===$id)return ['revision'=>$revision,'activeId'=>$id];
    $key=['owner_id'=>$owner,'document_id'=>$document];$next=$revision+1;
    if($current===false)$this->db->insert('vault_selection',$key+['object_id'=>$id,'revision'=>$next]);

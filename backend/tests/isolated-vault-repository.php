@@ -18,5 +18,9 @@ try{
  $blocked=false;try{$repo->select($owner,$doc,$id,0);}catch(InvalidArgumentException){$blocked=true;}if(!$blocked)throw new RuntimeException('Quarantine bypass');
  if(!$repo->recordVerdict($owner,$doc,$id,'cleared'))throw new RuntimeException('Verdict failure');
  if($repo->select($owner,$doc,$id,0)!==['revision'=>1,'activeId'=>$id]||$repo->select($owner,$doc,$id,0)!==null||$repo->select($other,$doc,$id,0)!==null)throw new RuntimeException('Selection isolation or revision failure');
+ if($repo->history($owner,$doc,1)['total']!==1||$repo->history($other,$doc,1)['total']!==0)throw new RuntimeException('History isolation');
+ $db->update('vault_object',['scanned_at'=>'2000-01-01 00:00:00'],['id'=>$id]);
+ if($repo->selection($owner,$doc)['activeId']!==null)throw new RuntimeException('Stale scan exposed active object');
+ if(!$repo->recordVerdict($owner,$doc,$id,'infected')||$repo->selection($owner,$doc)['activeId']!==null)throw new RuntimeException('Rescan verdict not enforced');
  echo "Isolated vault repository assertions passed\n";
 }finally{$db->rollBack();}
