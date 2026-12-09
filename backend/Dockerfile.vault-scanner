@@ -1,7 +1,8 @@
 # Disposable scanner validation image; not the production API image.
 FROM php:8.4-cli
-RUN apt-get update && apt-get install -y --no-install-recommends clamav && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends clamav clamav-freshclam time && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY src/Workspace/Infrastructure/VaultCrypto.php src/Workspace/Infrastructure/VaultScanResult.php src/Workspace/Infrastructure/VaultMalwareScanner.php /app/src/
+COPY tests/vault-scanner-benchmark.php /app/tests/
 USER www-data
 ENTRYPOINT ["clamscan"]
