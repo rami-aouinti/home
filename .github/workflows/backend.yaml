@@ -33,6 +33,7 @@ jobs:
       - name: Validate shared deployment configuration
         run: |
           for script in scripts/*.sh; do bash -n "$script"; done
+          python3 -m py_compile scripts/backend-backup-verify.py
           PORTFOLIO_API_IMAGE=portfolio-api:test docker compose -f compose.backend.shared.yaml config --quiet
       - run: docker compose -f compose.backend.yaml up -d --build
       - name: PHP validation and migrations
