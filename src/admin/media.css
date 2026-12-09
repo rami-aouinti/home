@@ -30,3 +30,14 @@
 .media-office .media-toolbar label{font-size:12px}
 @media(max-width:850px){.media-office-layout{grid-template-columns:minmax(0,1fr)}.media-folder-tree{max-height:220px}}
 @media(max-width:480px){.studio .media-office .media-list-view .media-tile{grid-template-columns:44px minmax(0,1fr)}.media-list-view .media-tile small{grid-column:2}}
+
+.media-batch-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0;padding:10px;border:1px solid var(--studio-border);border-radius:8px;background:var(--studio-panel);font-size:12px}
+.studio .media-batch-bar button,.studio .media-batch-bar select{width:auto;max-width:100%;font-size:12px;padding:6px 9px}
+.media-selectable{position:relative;min-width:0;border-radius:10px}
+.studio .media-selectable>.media-tile{width:100%;height:100%;box-sizing:border-box}
+.studio .media-selectable.selected>.media-tile{border-color:var(--studio-accent);background:color-mix(in srgb,var(--studio-accent) 9%,var(--studio-panel))}
+.studio .media-selectable .media-check{position:absolute;top:7px;right:7px;z-index:2;margin:0;padding:4px;background:var(--studio-panel);border-radius:5px}
+.studio .media-check input{width:16px;height:16px;margin:0;accent-color:var(--studio-accent)}
+.studio .media-list-view .media-selectable .media-check{top:50%;transform:translateY(-50%)}
+.studio .media-list-view .media-selectable>.media-tile{padding-right:36px}
+.media-folder-edit{margin-top:10px}
