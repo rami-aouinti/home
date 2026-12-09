@@ -20,10 +20,11 @@ export function GoogleConnection({token,fail,onChanged}:{token:string;fail:(e:un
   if(!w){setError('Allow popups for this site and try again.');return}
   popup.current=w;setWaiting(true);setError('');setNotice('');lock.current=true;setBusy(true);
   let stop=()=>{};let timer=0,watch=0;
-  const finish=()=>{stop();w.close();popup.current=null;lock.current=false;if(alive.current){setWaiting(false);setBusy(false)}};
+  const finish=()=>{if(popup.current!==w)return;stop();w.close();popup.current=null;lock.current=false;if(alive.current){setWaiting(false);setBusy(false)}};
+  cleanup.current=finish;
   void(async()=>{try{
    const a=await request<{authorizationUrl:string}>(root+'/authorize',token,{method:'POST'});
-   if(!alive.current||w.closed){finish();return}
+   if(!alive.current||w.closed){if(popup.current===w)finish();return}
    const url=new URL(a.authorizationUrl);
    const expected=url.searchParams.get('state');
    if(url.origin!=='https://accounts.google.com'||url.pathname!=='/o/oauth2/v2/auth'||!expected||!/^[A-Za-z0-9_-]{43}$/.test(expected)){throw new Error('Invalid authorization URL')}
@@ -38,7 +39,7 @@ export function GoogleConnection({token,fail,onChanged}:{token:string;fail:(e:un
    timer=window.setTimeout(()=>{if(alive.current)setError('Authorization expired. Try again.');finish()},600000);
    watch=window.setInterval(()=>{if(w.closed){if(alive.current)setError('Authorization window closed.');finish()}},750);
    w.location.href=url.href;
-  }catch(e){report(e);finish()}})();
+  }catch(e){if(popup.current===w){report(e);finish()}}})();
  }
  const title=(id:string)=>{const c=calendars.find(x=>x.id===id);return c?.summaryOverride||c?.summary||id};
  const utc=(s:string|null|undefined)=>s?new Date(s.replace(' ','T').replace(/ UTC$/,'')+'Z').toLocaleString('en-GB'):'Never';

@@ -44,6 +44,11 @@ jobs:
           curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8189/health/ready
           curl -fsS http://127.0.0.1:8189/api/v1/profile/de | jq -e '.locale == "de" and .name == "Rami Aouinti"'
           curl -fsS http://127.0.0.1:8189/api/v1/profile/en | jq -e '.locale == "en"'
+      - name: Google Calendar offline security tests
+        run: |
+          docker compose -f compose.backend.yaml exec -T api php tests/google-vault.php
+          docker compose -f compose.backend.yaml exec -T api php tests/google-event-mapper.php
+          docker compose -f compose.backend.yaml exec -T api php bin/console workspace:google-calendar:sync | grep '"success":0'
       - name: Authentication integration
         run: |
           set -eu
@@ -107,6 +112,16 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" "$TASKS?q=CI%20repeat" | jq -e --arg id "$NEXT" '.total == 2 and (.items | any(.id == $id and .due_date == "2020-02-29" and .status == "todo"))'
           curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"todo","revision":2}' "$TASKS/$REPEAT/stage"
           curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"done","revision":3}' "$TASKS/$REPEAT/stage" | jq -e --arg id "$NEXT" '.next_task_id == $id'
+          GOOGLE="$WORKSPACE/calendar/google"
+          for endpoint in status sources history calendars; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "$GOOGLE/$endpoint")" = 401
+          done
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$GOOGLE/status" | jq -e '.enabled == false and .connected == false and .authorizationAvailable == false'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$GOOGLE/sources" | jq -e '.items == []'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$GOOGLE/history" | jq -e '.items == []'
+          for endpoint in authorize complete import sources; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}' "$GOOGLE/$endpoint")" = 503
+          done
           CAL="$WORKSPACE/calendar/events"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$CAL?from=2027-01-01&until=2027-02-01")" = 401
           EVENT=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"title":"CI calendar","category":"career","allDay":true,"startDate":"2027-01-30","endDate":"2027-02-02"}' "$CAL" | jq -er .id)
