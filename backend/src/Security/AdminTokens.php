@@ -7,15 +7,21 @@ final readonly class AdminTokens
 {
  public const TTL=1800;
  public function __construct(private Connection $db,private SecurityAudit $audit) {}
- public function issue(AdminUser $user): string
+ public function issue(AdminUser $user,int $ttl=self::TTL): string
  {
+  if(!in_array($ttl,[self::TTL,28800,604800],true))throw new \InvalidArgumentException('Invalid session duration');
   $token=bin2hex(random_bytes(32));
-  $this->db->transactional(function () use ($token,$user): void {
+  $this->db->transactional(function () use ($token,$user,$ttl): void {
    $this->db->executeStatement('DELETE FROM portfolio_admin_token WHERE expires_at<=UTC_TIMESTAMP()');
-   $this->db->insert('portfolio_admin_token',['token_hash'=>hash('sha256',$token),'session_id'=>bin2hex(random_bytes(16)),'admin_id'=>$user->id,'created_at'=>gmdate('Y-m-d H:i:s'),'expires_at'=>gmdate('Y-m-d H:i:s',time()+self::TTL)]);
+   $this->db->insert('portfolio_admin_token',['token_hash'=>hash('sha256',$token),'session_id'=>bin2hex(random_bytes(16)),'admin_id'=>$user->id,'created_at'=>gmdate('Y-m-d H:i:s'),'expires_at'=>gmdate('Y-m-d H:i:s',time()+$ttl)]);
    $this->audit->record($user->id,'session.created');
   });
   return $token;
+ }
+ public function remaining(string $token):int
+ {
+  if(!preg_match('/^[a-f0-9]{64}$/D',$token))return 0;
+  return max(0,(int)$this->db->fetchOne('SELECT TIMESTAMPDIFF(SECOND,UTC_TIMESTAMP(),t.expires_at) FROM portfolio_admin_token t JOIN portfolio_admin a ON a.id=t.admin_id WHERE t.token_hash=? AND t.expires_at>UTC_TIMESTAMP() AND a.enabled=1',[hash('sha256',$token)]));
  }
  public function identifier(string $token): ?string
  {
