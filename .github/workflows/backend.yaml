@@ -238,6 +238,11 @@ jobs:
           curl -fsS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"offer","revision":2}' "$CRM/opportunities/$OP/stage" | jq -e '.status == "offer" and .revision == 3 and .notes == "Test"'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"accepted","revision":2}' "$CRM/opportunities/$OP/stage")" = 409
           curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/stats" | jq -e '(.cvDaily | type == "array")'
+          REV=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/opportunities" | jq -er --arg id "$OP" '.items[] | select(.id==$id) | .revision')
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$(jq -nc --argjson rev "$REV" '{company:"CI",role:"Developer",status:"applied",notes:"Test",revision:$rev,priority:"high",work_mode:"remote",applied_date:"2020-01-01",follow_up_date:"2020-01-15"}')" "$CRM/opportunities/$OP" | jq -e '.priority == "high"'
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CRM/opportunities?priority=high&workMode=remote&followUp=due" | jq -e '.total == 1'
+          docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console workspace:reminders:run | grep 'Career notifications: 1'
+          docker compose -f compose.backend.yaml exec -T --user www-data api php bin/console workspace:reminders:run | grep 'Career notifications: 0'
           curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$CRM/opportunities/$OP"
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/logout"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")" = 401

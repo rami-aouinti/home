@@ -11,7 +11,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final readonly class RecruiterController
 {
- public function __construct(private RecruiterStore $store,#[Autowire(service:'limiter.recruiter_contact')] private RateLimiterFactory $limiter,#[Autowire('%env(bool:PORTFOLIO_CONTACT_ENABLED)%')] private bool $contactEnabled) {}
+ public function __construct(private RecruiterStore $store,#[Autowire(service:'limiter.recruiter_contact')] private RateLimiterFactory $limiter,#[Autowire('%env(bool:PORTFOLIO_CONTACT_ENABLED)%')] private bool $contactEnabled,private \App\Workspace\Infrastructure\WorkspaceStore $workspace) {}
  private function json(array $data,int $status=200,array $headers=[]): JsonResponse { return new JsonResponse($data,$status,['Cache-Control'=>'no-store']+$headers); }
  private function body(Request $request): array
  {
@@ -46,9 +46,9 @@ final readonly class RecruiterController
  #[Route('/api/v1/admin/recruiter/inbox/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['DELETE'])]
  public function deleteContact(string $id): JsonResponse { return $this->store->deleteContact($id)?$this->json(['status'=>'deleted']):$this->json(['error'=>'Not found'],404); }
  #[Route('/api/v1/admin/recruiter/opportunities',methods:['GET'])]
- public function opportunities(Request $request): JsonResponse
+ public function opportunities(Request $request,#[CurrentUser] AdminUser $user): JsonResponse
  {
-  try { return $this->json($this->store->opportunities(max(1,min(1000,$request->query->getInt('page',1))),$request->query->getString('q'),$request->query->getString('status'))); }
+  try { return $this->json($this->store->opportunities(max(1,min(1000,$request->query->getInt('page',1))),$request->query->getString('q'),$request->query->getString('status'),$request->query->getString('priority'),$request->query->getString('workMode'),$request->query->getString('followUp'),(new \DateTimeImmutable('now',new \DateTimeZone($this->workspace->preferences($user->id)['preferences']['timezone'])))->format('Y-m-d'))); }
   catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
  }
  #[Route('/api/v1/admin/recruiter/opportunities',methods:['POST'])]

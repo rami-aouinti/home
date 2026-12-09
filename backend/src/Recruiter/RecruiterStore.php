@@ -20,9 +20,9 @@ final readonly class RecruiterStore
   if (!in_array($locale,['de','en'],true)||($body['privacyAcknowledged']??false)!==true) { throw new \InvalidArgumentException('Language and privacy acknowledgement required'); }
   $this->db->insert('portfolio_contact',['id'=>bin2hex(random_bytes(16)),'name'=>$name,'email'=>$email,'company'=>$company,'message'=>$message,'locale'=>$locale,'status'=>'new','created_at'=>gmdate('Y-m-d H:i:s')]);
  }
- private function search(string $table,int $page,string $query,string $status,array $allowed,array $fields,string $order): array
+ private function search(string $table,int $page,string $query,string $status,array $allowed,array $fields,string $order,array $extra=[],array $extraParams=[]): array
  {
-  $conditions=[]; $params=[];
+  $conditions=$extra; $params=$extraParams;
   if ($status!=='') { if (!in_array($status,$allowed,true)) { throw new \InvalidArgumentException('Invalid status filter'); } $conditions[]='status=?'; $params[]=$status; }
   if ($query!=='') {
    $query=$this->text($query,200,false);
@@ -45,9 +45,18 @@ final readonly class RecruiterStore
   $this->db->update('portfolio_contact',['status'=>$status],['id'=>$id]); return true;
  }
  public function deleteContact(string $id): bool { return $this->db->delete('portfolio_contact',['id'=>$id])===1; }
- public function opportunities(int $page,string $query='',string $status=''): array
+ public function opportunities(int $page,string $query='',string $status='',string $priority='',string $mode='',string $followUp='',string $today=''): array
  {
-  return $this->search('portfolio_opportunity',$page,$query,$status,self::STATUSES,['company','role','notes','location','technologies'],'updated_at');
+  $extra=[];$params=[];
+  if($priority!==''){if(!in_array($priority,['low','normal','high','urgent'],true))throw new \InvalidArgumentException('Invalid priority');$extra[]='priority=?';$params[]=$priority;}
+  if($mode!==''){if(!in_array($mode,['onsite','hybrid','remote'],true))throw new \InvalidArgumentException('Invalid work mode');$extra[]='work_mode=?';$params[]=$mode;}
+  if($followUp!==''){
+   if(!in_array($followUp,['due','overdue','upcoming','waiting'],true))throw new \InvalidArgumentException('Invalid follow-up filter');
+   $today=\App\Calendar\Domain\EventRules::date($today);
+   if($followUp==='waiting'){$extra[]="status='applied' AND applied_date<=DATE_SUB(?,INTERVAL 14 DAY)";$params[]=$today;}
+   else{$extra[]="status IN ('new','applied','interview','offer')";$extra[]=match($followUp){'due'=>'follow_up_date<=?','overdue'=>'follow_up_date<?','upcoming'=>'follow_up_date>? AND follow_up_date<=DATE_ADD(?,INTERVAL 7 DAY)'};$params[]=$today;if($followUp==='upcoming')$params[]=$today;}
+  }
+  return $this->search('portfolio_opportunity',$page,$query,$status,self::STATUSES,['company','role','notes','location','technologies'],'updated_at',$extra,$params);
  }
  public function move(string $id,string $status,int $revision,int $actor): ?array
  {
