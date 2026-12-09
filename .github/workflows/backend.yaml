@@ -57,6 +57,7 @@ jobs:
           docker compose -f compose.backend.yaml exec -T api php tests/application-metadata.php
           docker compose -f compose.backend.yaml exec -T api php tests/career-intelligence.php
           docker compose -f compose.backend.yaml exec -T api php tests/vault-crypto.php
+          docker run --rm --network none --user root --tmpfs /app/var/private-vault:rw,noexec,nosuid,nodev,mode=0700 --tmpfs /run/workspace-vault:rw,noexec,nosuid,nodev,mode=0700 -e VAULT_RESTORE_TEST=disposable --entrypoint php "${PORTFOLIO_API_IMAGE:-portfolio-api:local}" /app/tests/vault-restore-crypto.php
           docker compose -f compose.backend.yaml exec -T api php tests/vault-file-policy.php
           docker compose -f compose.backend.yaml exec -T api php tests/document-intelligence.php
           docker compose -f compose.backend.yaml exec -T api php tests/vault-ledger.php

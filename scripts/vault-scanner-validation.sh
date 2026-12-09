@@ -19,5 +19,5 @@ docker run --rm --network none --memory 512m --cpus 1 \
    infected=$(printf "RA_VAULT_SYNTHETIC_SCAN_FIXTURE_2026" | clamscan --database=/var/lib/clamav/test.ndb --no-summary --stdout --alert-exceeds-max=yes --max-filesize=10M --max-scansize=50M --max-recursion=12 --max-files=1000 -)
    infected_code=$?
    set -e
-   php -r '\''require "/app/src/VaultScanResult.php"; if (App\\Workspace\\Infrastructure\\VaultScanResult::classify((int)$argv[1],$argv[2]) !== "cleared" || App\\Workspace\\Infrastructure\\VaultScanResult::classify((int)$argv[3],$argv[4]) !== "infected") exit(1); echo "Real engine and verdict parser checks passed\n";'\'' "$clean_code" "$clean" "$infected_code" "$infected"
+   php -r '\''require "/app/src/VaultScanResult.php"; if (App\Workspace\Infrastructure\VaultScanResult::classify((int)$argv[1],$argv[2]) !== "cleared" || App\Workspace\Infrastructure\VaultScanResult::classify((int)$argv[3],$argv[4]) !== "infected") exit(1); echo "Real engine and verdict parser checks passed\n";'\'' "$clean_code" "$clean" "$infected_code" "$infected"
  '
