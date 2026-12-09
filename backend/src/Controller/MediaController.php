@@ -22,7 +22,17 @@ final readonly class MediaController
  {
   $file=$request->files->get('file');
   if (!$file instanceof UploadedFile) { return $this->json(['error'=>'File required'],422); }
-  try { return $this->json($this->media->upload($file,$user->id,$request->request->get('folderId')?:null),201); }
+  try {
+   $source=$request->request->get('sourceAssetId')?:null;
+   $raw=$request->request->get('transformation');
+   $transformation=null;
+   if ($raw!==null) {
+    if (!is_string($raw)||strlen($raw)>4096||$source===null) { throw new \InvalidArgumentException('Invalid transformation'); }
+    $transformation=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+    if (!is_array($transformation)) { throw new \InvalidArgumentException('Invalid transformation'); }
+   }
+   return $this->json($this->media->upload($file,$user->id,$request->request->get('folderId')?:null,$source,$transformation),201);
+  } catch (\JsonException $e) { return $this->json(['error'=>'Invalid transformation JSON'],422); }
   catch (\InvalidArgumentException $e) { return $this->json(['error'=>$e->getMessage()],422); }
  }
  #[Route('/api/v1/admin/media/{id}',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
@@ -109,6 +119,13 @@ final readonly class MediaController
    if (!is_array($body['ids']??null)||!array_key_exists('folderId',$body)||($body['folderId']!==null&&!is_string($body['folderId']))) { throw new \InvalidArgumentException('Invalid selection'); }
    return $this->json(['copied'=>$this->media->copyAssets($body['ids'],$body['folderId'],$user->id)],201);
   } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid selection or destination; maximum 10 files'],422); }
+ }
+
+ #[Route('/api/v1/admin/media/{id}/versions',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
+ public function versions(string $id,Request $request): JsonResponse
+ {
+  $result=$this->media->versions($id,max(1,min(1000,$request->query->getInt('page',1))));
+  return $result===null?$this->json(['error'=>'Not found'],404):$this->json($result);
  }
  private function serve(?array $file): Response
  {
