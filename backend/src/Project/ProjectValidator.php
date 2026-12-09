@@ -47,12 +47,25 @@ final class ProjectValidator
    }
    $case=$item['caseStudy']??null;
    if (!is_array($case)) { throw new \InvalidArgumentException('Invalid case study'); }
-   $architecture=[];
+   $architecture=[]; $nodeIds=[];
    foreach ($this->list($item['architecture']??null,40) as $node) {
     if (!is_array($node)) { throw new \InvalidArgumentException('Invalid architecture node'); }
-    $architecture[]=['name'=>$this->text($node['name']??null,100,true),'stack'=>$this->text($node['stack']??null,200),'description'=>$this->text($node['description']??null,2000)];
+    $nodeId=$node['id']??('node-'.(count($architecture)+1));
+    if (!is_string($nodeId)||!preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$nodeId)||isset($nodeIds[$nodeId])) { throw new \InvalidArgumentException('Invalid or duplicate architecture ID'); }
+    $nodeIds[$nodeId]=true;
+    $architecture[]=['id'=>$nodeId,'name'=>$this->text($node['name']??null,100,true),'stack'=>$this->text($node['stack']??null,200),'description'=>$this->text($node['description']??null,2000)];
    }
-   $result[]=['id'=>$id,'name'=>$this->text($item['name']??null,150,true),'summary'=>$this->text($item['summary']??null,3000,true),'repositoryUrl'=>$this->url($item['repositoryUrl']??null,true),'demoUrl'=>$this->url($item['demoUrl']??null),'tags'=>array_values(array_unique($tags)),'screenshots'=>$screenshots,'caseStudy'=>['challenge'=>$this->text($case['challenge']??null,8000),'approach'=>$this->text($case['approach']??null,8000),'outcome'=>$this->text($case['outcome']??null,8000)],'architecture'=>$architecture,'featured'=>$this->flag($item['featured']??null),'visible'=>$this->flag($item['visible']??null)];
+   $features=[]; foreach ($this->list($item['features']??[],30) as $feature) { $features[]=$this->text($feature,500,true); }
+   $connections=[]; $pairs=[];
+   foreach ($this->list($item['connections']??[],120) as $edge) {
+    if (!is_array($edge)) { throw new \InvalidArgumentException('Invalid connection'); }
+    $from=$edge['from']??null; $to=$edge['to']??null;
+    if (!is_string($from)||!is_string($to)||$from===$to||!isset($nodeIds[$from],$nodeIds[$to])||isset($pairs[$from.'|'.$to])) { throw new \InvalidArgumentException('Invalid or duplicate connection endpoints'); }
+    $pairs[$from.'|'.$to]=true;
+    $connections[]=['from'=>$from,'to'=>$to,'label'=>$this->text($edge['label']??'',150)];
+   }
+   $seo=$item['seo']??[]; if (!is_array($seo)) { throw new \InvalidArgumentException('Invalid SEO metadata'); }
+   $result[]=['id'=>$id,'features'=>$features,'connections'=>$connections,'seo'=>['title'=>$this->text($seo['title']??'',150),'description'=>$this->text($seo['description']??'',320)],'name'=>$this->text($item['name']??null,150,true),'summary'=>$this->text($item['summary']??null,3000,true),'repositoryUrl'=>$this->url($item['repositoryUrl']??null,true),'demoUrl'=>$this->url($item['demoUrl']??null),'tags'=>array_values(array_unique($tags)),'screenshots'=>$screenshots,'caseStudy'=>['challenge'=>$this->text($case['challenge']??null,8000),'approach'=>$this->text($case['approach']??null,8000),'outcome'=>$this->text($case['outcome']??null,8000)],'architecture'=>$architecture,'featured'=>$this->flag($item['featured']??null),'visible'=>$this->flag($item['visible']??null)];
   }
   return ['items'=>$result];
  }

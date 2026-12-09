@@ -3,7 +3,7 @@ import {request} from './api';
 import type {PublicProfile} from './profile';
 export type CareerItem={id:string;organization:string;title:string;period:string;description:string[];logoUrl:string;visible:boolean};
 export type Technology={categories:{id:string;name:string;technologies:{id:string;name:string;logoUrl:string;level:string|null;years:number|null}[]}[]};
-export type Project={id:string;name:string;summary:string;repositoryUrl:string;demoUrl:string;tags:string[];screenshots:{url:string;alt:string}[];caseStudy:{challenge:string;approach:string;outcome:string};architecture:{name:string;stack:string;description:string}[]};
+export type Project={id:string;name:string;summary:string;repositoryUrl:string;demoUrl:string;tags:string[];screenshots:{url:string;alt:string}[];caseStudy:{challenge:string;approach:string;outcome:string};architecture:{id?:string;name:string;stack:string;description:string}[];features?:string[];connections?:{from:string;to:string;label:string}[];seo?:{title:string;description:string}};
 type Content={profile:PublicProfile&{summary:string};career:{experience:CareerItem[];education:CareerItem[];certifications:CareerItem[]};technology:Technology;project:{items:Project[]};labels:Record<string,string>};
 export function usePublicContent(locale:string){
  const [state,setState]=useState<{locale:string;data:Content}|null>(null);
