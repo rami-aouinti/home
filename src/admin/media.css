@@ -50,3 +50,13 @@
 .studio .media-list-view .media-selectable>.media-tile{padding-right:72px}
 .studio .media-list-view .media-file-menu{left:auto;right:36px}
 .media-office .studio-panel[hidden]{display:none}
+
+/* Non-destructive image editing */
+.studio .media-image-editor{width:min(980px,94vw);max-height:88dvh;box-sizing:border-box}
+.media-editor-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.media-editor-previews>div{min-width:0;background:var(--studio-bg);border:1px solid var(--studio-border);border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start}
+.media-editor-previews strong{font-size:12px;color:var(--studio-accent)}
+.media-editor-previews img,.media-editor-previews canvas{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}
+.media-image-editor fieldset{border:0;padding:0;margin:0;min-width:0}
+.studio .media-image-editor button[aria-pressed=true]{border-color:var(--studio-accent);color:var(--studio-accent)}
+@media(max-width:600px){.media-editor-previews{grid-template-columns:minmax(0,1fr)}}
