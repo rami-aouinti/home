@@ -3,3 +3,5 @@
 .calendar-event.category-task,.calendar-cell .category-task{--event-color:#9daab4}.calendar-opportunity{display:block;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}
 
 .calendar-event.category-google,.calendar-cell .category-google{--event-color:#4285f4}
+
+.google-connection{margin:16px 0;padding:20px;border:1px solid var(--studio-border);border-radius:14px;background:var(--studio-panel);display:grid;gap:12px}.google-status,.google-source{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--studio-border);border-radius:9px}.google-source>div:first-child,.google-history article{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}.google-source-actions,.google-source-picker{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.google-source-picker label{flex:1;min-width:180px}.google-history{max-height:300px;overflow:auto;display:grid;gap:8px}.google-history article{padding:10px;border-bottom:1px solid var(--studio-border)}.google-connection [role=alert]{color:#e69aaa}
