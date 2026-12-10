@@ -284,6 +284,6 @@ final readonly class MediaLibrary
   if ($extension!==null&&$extension!==$ext) { return null; }
   if ($thumbnail&&$item['width']===null) { return null; }
   $path=$this->root.'/'.$id.($thumbnail?'-thumb.webp':'.'.$ext);
-  return is_file($path)&&!is_link($path)&&is_readable($path)?['path'=>$path,'mime'=>$thumbnail?'image/webp':$item['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
+  return is_file($path)&&!is_link($path)&&is_readable($path)?['path'=>$path,'etag'=>$item['sha256'],'mime'=>$thumbnail?'image/webp':$item['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
  }
 }
