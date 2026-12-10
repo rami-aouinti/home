@@ -71,3 +71,30 @@
 .office.studio .office-widget .office-apps button:not(:disabled):hover,.studio:not(.office) .studio-dashboard-grid .studio-tile:hover{border-color:var(--studio-accent);box-shadow:var(--bw-shadow-raised)}
 .office.studio .office-hero{background:radial-gradient(ellipse at 90% 10%,color-mix(in srgb,var(--studio-accent) 16%,transparent),transparent 65%),var(--studio-panel);border-radius:var(--bw-radius-card);box-shadow:var(--bw-shadow-card)}
 @media(max-width:480px){.studio .bw-metrics{grid-template-columns:1fr}}
+
+/* Material navigation: adapted from the supplied drawer and app-bar references.
+ * Keep the existing shell's geometry, breakpoint and scroll ownership. */
+.studio :is(.studio-sidebar-head,.office-sidebar-head) {gap:6px;padding-block:4px 12px}
+.studio :is(.studio-sidebar-head .studio-brand,.office-sidebar-head .office-brand){display:flex;align-items:center;gap:8px;min-width:0}
+.studio :is(.studio-sidebar-head,.office-sidebar-head) .bw-brand-mark{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:var(--bw-radius-control);font-size:20px;line-height:1;font-weight:800;letter-spacing:-.08em;background:var(--bw-gradient-accent);color:var(--studio-bg);box-shadow:var(--bw-shadow-card)}
+.studio :is(.studio-sidebar-head,.office-sidebar-head) .bw-brand-name{font-size:12px;line-height:1.2;font-weight:700;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio:not(.office) .studio-sidebar .studio-side-nav button,.office.studio .office-sidebar .office-nav button{position:relative;transition:background var(--bw-duration) ease,border-color var(--bw-duration) ease}
+.studio:not(.office) .studio-sidebar .studio-side-nav button[aria-current=page],.office.studio .office-sidebar .office-nav button[aria-current=page]{background:linear-gradient(110deg,color-mix(in srgb,var(--studio-accent) 18%,var(--studio-panel)),color-mix(in srgb,var(--studio-accent) 7%,var(--studio-panel)));border-color:color-mix(in srgb,var(--studio-accent) 28%,var(--studio-border));box-shadow:inset 3px 0 var(--studio-accent);font-weight:600}
+.studio :is(.studio-sidebar-foot,.office-sidebar-foot){padding-block:8px 0;flex:0 0 auto}
+.studio :is(.studio-top,.office-header) .bw-toolbar-title{display:grid;gap:2px;min-width:0;margin-inline-end:auto}
+.studio .bw-toolbar-title small{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--studio-accent)}
+.studio .bw-toolbar-title strong{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.studio :is(.studio-command-trigger,.bw-toolbar-action){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px}
+.studio :is(.studio-command-trigger,.bw-toolbar-action) svg{width:17px;height:17px;flex:none;color:var(--studio-accent)}
+.studio .bw-unread-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding-inline:4px;border-radius:999px;background:color-mix(in srgb,var(--studio-accent) 14%,var(--studio-panel));color:var(--studio-accent);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.office.studio .office-header{padding:10px 12px;border:1px solid var(--studio-border);border-radius:var(--bw-radius-card);background:var(--studio-panel);box-shadow:var(--bw-shadow-card)}
+@media(min-width:761px){
+ .studio:not(.office).compact-sidebar .bw-brand-name,.office.studio.office-sidebar-collapsed .bw-brand-name{display:none}
+}
+@media(max-width:760px){
+ .studio :is(.studio-top,.office-header) .bw-toolbar-title{flex:1 1 110px}
+ .studio .bw-toolbar-title small{font-size:9px}
+ .studio .bw-toolbar-title strong{font-size:14px}
+ .studio :is(.studio-command-trigger,.bw-toolbar-action) kbd{display:none}
+}
+@media(max-width:420px){.office.studio .office-header .bw-toolbar-action{font-size:11px;gap:4px}}
