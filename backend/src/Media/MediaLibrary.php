@@ -2,12 +2,13 @@
 declare(strict_types=1);
 namespace App\Media;
 use Doctrine\DBAL\Connection;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Media\Application\MediaIntegrityService;
+use App\Media\Infrastructure\MediaStorage;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 final readonly class MediaLibrary
 {
- private const TYPES=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','application/pdf'=>'pdf'];
- public function __construct(private Connection $db, #[Autowire('%kernel.project_dir%/var/media')] private string $root) {}
+ private const TYPES=MediaStorage::TYPES;
+ public function __construct(private Connection $db, private MediaStorage $storage, private MediaIntegrityService $integrityService) {}
  public function upload(UploadedFile $file,int $actor,?string $folder=null,?string $sourceId=null,?array $transformation=null): array
  {
   $this->assertFolder($folder);
@@ -22,8 +23,8 @@ final readonly class MediaLibrary
   if (!isset(self::TYPES[$mime])) { throw new \InvalidArgumentException('Unsupported media type'); }
   if ($parent!==null&&!str_starts_with($mime,'image/')) { throw new \InvalidArgumentException('Image version required'); }
   $id=bin2hex(random_bytes(16)); $ext=self::TYPES[$mime]; $width=null; $height=null;
-  if (!is_dir($this->root)&&!mkdir($this->root,0700,true)&&!is_dir($this->root)) { throw new \RuntimeException('Media storage unavailable'); }
-  $path=$this->root.'/'.$id.'.'.$ext; $thumb=$this->root.'/'.$id.'-thumb.webp';
+  $this->storage->ensureRoot();
+  $path=$this->storage->path($id,'.'.$ext); $thumb=$this->storage->path($id,'-thumb.webp');
   try {
    if ($mime==='application/pdf') {
     if (file_get_contents($source,false,null,0,5)!=='%PDF-') { throw new \InvalidArgumentException('Invalid PDF'); }
@@ -229,8 +230,8 @@ final readonly class MediaLibrary
      $new=bin2hex(random_bytes(16));$ext=self::TYPES[$row['mime']];
      $suffixes=['.'.$ext];if ($row['width']!==null) { $suffixes[]='-thumb.webp'; }
      foreach ($suffixes as $suffix) {
-      $dest=$this->root.'/'.$new.$suffix;$created[]=$dest;
-      if (!copy($this->root.'/'.$id.$suffix,$dest)||!chmod($dest,0600)) { throw new \RuntimeException('Media copy failed'); }
+      $dest=$this->storage->path($new,$suffix);$created[]=$dest;
+      $this->storage->copy($this->storage->path($id,$suffix),$dest);
      }
      $name=pathinfo($row['filename'],PATHINFO_FILENAME).'-copy.'.$ext;
      if (strlen($name)>240) { $name='copy-'.$new.'.'.$ext; }
@@ -252,28 +253,7 @@ final readonly class MediaLibrary
 
  public function integrity(int $page=1): array
  {
-  $page=max(1,min(1000,$page));
-  $rows=$this->db->fetchAllAssociative('SELECT id,filename,mime,width,size_bytes,sha256,deleted_at FROM portfolio_media ORDER BY id LIMIT 11 OFFSET '.(($page-1)*10));
-  $items=[];
-  foreach (array_slice($rows,0,10) as $row) {
-   $id=$row['id'];$ext=self::TYPES[$row['mime']]??null;$issues=[];
-   if ($ext===null||!preg_match('/^[a-f0-9]{32}$/D',$id)) { $issues[]='invalid_metadata'; }
-   else {
-    $path=$this->root.'/'.$id.'.'.$ext;
-    if (!is_file($path)||is_link($path)||!is_readable($path)) { $issues[]='original_unavailable'; }
-    else {
-     if (filesize($path)!==(int)$row['size_bytes']) { $issues[]='size_mismatch'; }
-     $hash=hash_file('sha256',$path);
-     if ($hash===false||!hash_equals($row['sha256'],$hash)) { $issues[]='checksum_mismatch'; }
-    }
-    if ($row['width']!==null) {
-     $thumb=$this->root.'/'.$id.'-thumb.webp';
-     if (!is_file($thumb)||is_link($thumb)||!is_readable($thumb)) { $issues[]='thumbnail_unavailable'; }
-    }
-   }
-   $items[]=['id'=>$id,'filename'=>$row['filename'],'trashed'=>$row['deleted_at']!==null,'ok'=>$issues===[],'issues'=>$issues];
-  }
-  return ['page'=>$page,'hasMore'=>count($rows)>10,'items'=>$items];
+  return $this->integrityService->integrity($page);
  }
  public function file(string $id,bool $public=false,?string $extension=null,bool $thumbnail=false): ?array
  {
@@ -283,7 +263,7 @@ final readonly class MediaLibrary
   if ($row===false) { return null; }
   $ext=self::TYPES[$row['mime']]??null;
   if ($ext===null||($extension!==null&&$extension!==$ext)||($thumbnail&&$row['width']===null)) { return null; }
-  $path=$this->root.'/'.$id.($thumbnail?'-thumb.webp':'.'.$ext);
-  return is_file($path)&&!is_link($path)&&is_readable($path)?['path'=>$path,'etag'=>$row['sha256'],'mime'=>$thumbnail?'image/webp':$row['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
+  $path=$this->storage->path($id,$thumbnail?'-thumb.webp':'.'.$ext);
+  return $this->storage->readable($path)?['path'=>$path,'etag'=>$row['sha256'],'mime'=>$thumbnail?'image/webp':$row['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
  }
 }
