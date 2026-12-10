@@ -3,15 +3,15 @@ declare(strict_types=1);
 namespace App\Media\Application;
 
 use App\Media\Infrastructure\MediaStorage;
-use Doctrine\DBAL\Connection;
+use App\Media\Infrastructure\Persistence\MediaReadRepository;
 
 final readonly class MediaIntegrityService
 {
- public function __construct(private Connection $db,private MediaStorage $storage) {}
+ public function __construct(private MediaReadRepository $reads,private MediaStorage $storage) {}
  public function integrity(int $page=1): array
  {
   $page=max(1,min(1000,$page));
-  $rows=$this->db->fetchAllAssociative('SELECT id,filename,mime,width,size_bytes,sha256,deleted_at FROM portfolio_media ORDER BY id LIMIT 11 OFFSET '.(($page-1)*10));
+  $rows=$this->reads->integrityRows($page);
   $items=[];
   foreach (array_slice($rows,0,10) as $row) {
    $id=$row['id'];$ext=MediaStorage::TYPES[$row['mime']]??null;$issues=[];
