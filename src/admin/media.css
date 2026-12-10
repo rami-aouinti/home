@@ -143,3 +143,7 @@
 .studio:not(.office) .media-office .media-tree-row .media-folder-link{flex:1;min-width:0;width:auto;display:flex;align-items:center;gap:6px;text-align:left}
 .media-tree-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .media-tree-quick-access{border-top:1px solid var(--studio-border);margin-top:8px;padding-top:6px}
+
+.media-thumb-skeleton{width:100%;height:100%;min-height:32px;border-radius:6px;background:linear-gradient(100deg,var(--studio-bg) 20%,var(--studio-panel) 48%,var(--studio-bg) 76%);background-size:220% 100%;animation:media-thumb-loading 1.6s ease-in-out infinite}
+@keyframes media-thumb-loading{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){.media-thumb-skeleton{animation:none;background:var(--studio-bg)}}
