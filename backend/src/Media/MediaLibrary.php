@@ -137,8 +137,7 @@ final readonly class MediaLibrary
  }
  public function createFolder(string $name,?string $parent): array
  {
-  $name=trim($name);
-  if ($name===''||strlen($name)>150||preg_match('~[\\x00-\\x1f\\x7f/\\\\\\\\]~',$name)||in_array($name,['.','..'],true)) { throw new \InvalidArgumentException('Invalid folder name'); }
+  $name=$this->safeName($name,150);
   $this->assertFolder($parent);
   $id=bin2hex(random_bytes(16));
   $this->db->insert('portfolio_media_folder',['id'=>$id,'parent_id'=>$parent,'name'=>$name,'created_at'=>gmdate('Y-m-d H:i:s')]);
@@ -148,7 +147,7 @@ final readonly class MediaLibrary
  {
   $this->assertFolder($folder);
   if ($this->find($id)===null) { return null; }
-  $this->db->update('portfolio_media',['folder_id'=>$folder],['id'=>$id]);
+  $this->db->executeStatement('UPDATE portfolio_media SET folder_id=? WHERE id=? AND deleted_at IS NULL',[$folder,$id]);
   return $this->find($id);
  }
 
@@ -166,7 +165,7 @@ final readonly class MediaLibrary
   $ext=self::TYPES[$item['mime']];
   $given=strtolower(pathinfo($name,PATHINFO_EXTENSION));
   if ($given!==$ext&&!($ext==='jpg'&&$given==='jpeg')) { throw new \InvalidArgumentException('Keep the original file extension'); }
-  $this->db->update('portfolio_media',['filename'=>$name],['id'=>$id]);
+  $this->db->executeStatement('UPDATE portfolio_media SET filename=? WHERE id=? AND deleted_at IS NULL',[$name,$id]);
   return $this->find($id);
  }
  public function editFolder(string $id,string $name,?string $parent): array
@@ -250,14 +249,41 @@ final readonly class MediaLibrary
   $rows=$this->db->fetchAllAssociative('SELECT * FROM portfolio_media WHERE (id=? OR root_asset_id=?) AND deleted_at IS NULL ORDER BY created_at ASC,id ASC LIMIT 51 OFFSET '.(($page-1)*50),[$root,$root]);
   return ['rootId'=>$root,'items'=>array_map($this->view(...),array_slice($rows,0,50)),'hasMore'=>count($rows)>50,'page'=>$page];
  }
+
+ public function integrity(int $page=1): array
+ {
+  $page=max(1,min(1000,$page));
+  $rows=$this->db->fetchAllAssociative('SELECT id,filename,mime,width,size_bytes,sha256,deleted_at FROM portfolio_media ORDER BY id LIMIT 11 OFFSET '.(($page-1)*10));
+  $items=[];
+  foreach (array_slice($rows,0,10) as $row) {
+   $id=$row['id'];$ext=self::TYPES[$row['mime']]??null;$issues=[];
+   if ($ext===null||!preg_match('/^[a-f0-9]{32}$/D',$id)) { $issues[]='invalid_metadata'; }
+   else {
+    $path=$this->root.'/'.$id.'.'.$ext;
+    if (!is_file($path)||is_link($path)||!is_readable($path)) { $issues[]='original_unavailable'; }
+    else {
+     if (filesize($path)!==(int)$row['size_bytes']) { $issues[]='size_mismatch'; }
+     $hash=hash_file('sha256',$path);
+     if ($hash===false||!hash_equals($row['sha256'],$hash)) { $issues[]='checksum_mismatch'; }
+    }
+    if ($row['width']!==null) {
+     $thumb=$this->root.'/'.$id.'-thumb.webp';
+     if (!is_file($thumb)||is_link($thumb)||!is_readable($thumb)) { $issues[]='thumbnail_unavailable'; }
+    }
+   }
+   $items[]=['id'=>$id,'filename'=>$row['filename'],'trashed'=>$row['deleted_at']!==null,'ok'=>$issues===[],'issues'=>$issues];
+  }
+  return ['page'=>$page,'hasMore'=>count($rows)>10,'items'=>$items];
+ }
  public function file(string $id,bool $public=false,?string $extension=null,bool $thumbnail=false): ?array
  {
+  if (!preg_match('/^[a-f0-9]{32}$/D',$id)) { return null; }
   $item=$this->find($id);
   if ($item===null||($public&&!$item['published'])) { return null; }
   $ext=self::TYPES[$item['mime']];
   if ($extension!==null&&$extension!==$ext) { return null; }
   if ($thumbnail&&$item['width']===null) { return null; }
   $path=$this->root.'/'.$id.($thumbnail?'-thumb.webp':'.'.$ext);
-  return is_file($path)?['path'=>$path,'mime'=>$thumbnail?'image/webp':$item['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
+  return is_file($path)&&!is_link($path)&&is_readable($path)?['path'=>$path,'mime'=>$thumbnail?'image/webp':$item['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
  }
 }
