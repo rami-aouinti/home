@@ -16,7 +16,7 @@ final readonly class MediaController
  public function __construct(private MediaLibrary $media) {}
  private function json(array $data,int $status=200): JsonResponse { return new JsonResponse($data,$status,['Cache-Control'=>'no-store']); }
  #[Route('/api/v1/admin/media',methods:['GET'])]
- public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); $folder=$request->query->get('folder'); return $this->json(['items'=>$this->media->list($page,$folder==='root'?null:$folder,$folder!==null,$request->query->get('view')==='trash',mb_substr(trim($request->query->getString('q')),0,150),$request->query->getString('sort','recent'),$request->query->getString('filter','all'),$request->query->getBoolean('favorites'),$request->query->getBoolean('duplicates')),'page'=>$page]); }
+ public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); $folder=$request->query->get('folder'); return $this->json(['items'=>$this->media->list($page,$folder==='root'?null:$folder,$folder!==null,$request->query->get('view')==='trash',mb_substr(trim($request->query->getString('q')),0,150),$request->query->getString('sort','recent'),$request->query->getString('filter','all'),$request->query->getBoolean('favorites'),$request->query->getBoolean('duplicates'),$request->query->get('label'),$request->query->getBoolean('publishedOnly'),$request->query->getBoolean('recentOnly')),'page'=>$page]); }
  #[Route('/api/v1/admin/media',methods:['POST'])]
  public function upload(Request $request,#[CurrentUser] AdminUser $user): JsonResponse
  {
@@ -139,6 +139,34 @@ final readonly class MediaController
    $item=$this->media->favorite($id,$body['favorite']);
    return $item===null?$this->json(['error'=>'Not found'],404):$this->json($item);
   } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid favorite flag'],422); }
+ }
+
+ #[Route('/api/v1/admin/media/labels',methods:['GET'])]
+ public function labels(): JsonResponse { return $this->json(['items'=>$this->media->labels()]); }
+ #[Route('/api/v1/admin/media/labels',methods:['POST'])]
+ public function createLabel(Request $request): JsonResponse
+ {
+  try {
+   $body=$request->toArray();
+   if (!is_string($body['name']??null)||!is_string($body['kind']??null)) { throw new \InvalidArgumentException('Invalid label'); }
+   return $this->json($this->media->createLabel($body['kind'],$body['name']),201);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid label'],422); }
+ }
+ #[Route('/api/v1/admin/media/{id}/labels',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
+ public function assetLabels(string $id): JsonResponse
+ {
+  $items=$this->media->assetLabels($id);
+  return $items===null?$this->json(['error'=>'Not found'],404):$this->json(['items'=>$items]);
+ }
+ #[Route('/api/v1/admin/media/{id}/labels',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
+ public function replaceLabels(string $id,Request $request): JsonResponse
+ {
+  if (strlen($request->getContent())>8192) { return $this->json(['error'=>'Request too large'],413); }
+  try {
+   $body=$request->toArray();
+   if (!is_array($body['ids']??null)) { throw new \InvalidArgumentException('Invalid labels'); }
+   return $this->json(['items'=>$this->media->replaceLabels($id,$body['ids'])]);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid label assignment'],422); }
  }
  private function serve(?array $file): Response
  {
