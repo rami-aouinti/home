@@ -14,6 +14,7 @@ import {VisualEditor,cleanLines} from './VisualEditor';
 import './studio-premium.css';
 import './studio-shell.css';
 import '../design-system/material.css';
+import {MetricCard} from '../design-system/MetricCard';
 import {StudioIcon} from './StudioIcon';
 import {AppearanceStudio} from './AppearanceStudio';
 import {RecruiterCrm} from './RecruiterCrm';
@@ -51,7 +52,7 @@ function Dashboard({token,fail,go}:{token:string;fail:(e:unknown)=>void;go:(p:st
  return <section className="studio-dashboard"><div className="studio-dashboard-banner"><div><p className="studio-kicker">YOUR PROFESSIONAL BRAND</p><h1>Content overview</h1><p>Manage your professional identity from one workspace.</p></div><a className="action" href="/" target="_blank" rel="noopener">Preview portfolio ↗</a></div>
  <div className="studio-grid studio-dashboard-grid">{Object.entries(names).filter(([k])=>k!=='dashboard').map(([k,v])=><button className="studio-tile" key={k} onClick={()=>go(k)}><StudioIcon name={k}/><strong>{v}</strong><span aria-hidden="true">→</span></button>)}</div>
  {coverage&&<section className="studio-panel studio-coverage"><div className="studio-coverage-header"><div><h2>Translation coverage</h2><p>German and English content</p></div><button type="button" onClick={()=>go('translation')}>Manage translations →</button></div>
- <div className="studio-coverage-stats"><div><small>Coverage</small><strong>{percentage}%</strong></div><div><small>Complete</small><strong>{coverage.complete}<span> / {coverage.total}</span></strong></div><div><small>Needs attention</small><strong>{Math.max(0,coverage.total-coverage.complete)}</strong></div></div>
+ <div className="studio-coverage-stats bw-metrics"><MetricCard label="Coverage" value={percentage+'%'} icon="chart"/><MetricCard label="Complete" value={coverage.complete} detail={'of '+coverage.total+' entries'} icon="check" tone="success"/><MetricCard label="Needs attention" value={Math.max(0,coverage.total-coverage.complete)} icon="alert" tone="warning"/></div>
  <progress aria-label="Translation coverage" value={coverage.complete} max={Math.max(1,coverage.total)}/>
  {coverage.missing.length>0?<><div className="studio-coverage-list-title"><h3>Missing translations</h3><span>{coverage.missing.length} entries</span></div><div className="studio-coverage-list">{(expanded?coverage.missing:coverage.missing.slice(0,5)).map(x=>{const parts=x.key.split('.');const id=parts.find(p=>/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(p));const labels=parts.filter(p=>p!==id);const field=readable(labels.pop()||x.key);return <div className="studio-coverage-row" key={x.key}><div className="studio-coverage-field"><strong>{field}</strong><small>{labels.map(readable).join(' / ')}{id?' · '+id.slice(0,8):''}</small></div><div className="studio-coverage-locales">{x.missingLocales.map(locale=><span key={locale}>{locale.toUpperCase()}</span>)}</div></div>})}</div>{coverage.missing.length>5&&<button type="button" className="studio-coverage-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show less':'Show all '+coverage.missing.length+' entries'}</button>}</>:<p className="studio-coverage-empty">All translations are complete.</p>}
  </section>}</section>

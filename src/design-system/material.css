@@ -46,3 +46,28 @@
 @media(prefers-reduced-motion:reduce) {
   .studio,.studio-login,.office-login { --bw-duration: 0ms; }
 }
+
+/* Dashboard cards: adapted from Material Dashboard card elevation and gradients. */
+.studio .bw-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(168px,100%),1fr));gap:var(--bw-space-3)}
+.studio .bw-metrics .bw-metric {--bw-metric-color:var(--studio-accent);display:flex;flex-direction:row;align-items:flex-start;gap:12px;padding:14px;min-width:0;margin:0;background:var(--studio-panel);border:1px solid var(--studio-border);border-radius:var(--bw-radius-card);box-shadow:var(--bw-shadow-card);text-align:left}
+.studio .bw-metric[data-tone=info]{--bw-metric-color:#1756ad}
+.studio .bw-metric[data-tone=success]{--bw-metric-color:#24713d}
+.studio .bw-metric[data-tone=warning]{--bw-metric-color:#945014}
+.dark .studio .bw-metric[data-tone=info]{--bw-metric-color:#93c5fd}
+.dark .studio .bw-metric[data-tone=success]{--bw-metric-color:#86efac}
+.dark .studio .bw-metric[data-tone=warning]{--bw-metric-color:#fdba74}
+.studio .bw-metric-icon,.studio .bw-app-icon {flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--bw-radius-control);color:var(--bw-metric-color,var(--studio-accent));background:linear-gradient(145deg,color-mix(in srgb,var(--bw-metric-color,var(--studio-accent)) 20%,var(--studio-panel)),color-mix(in srgb,var(--bw-metric-color,var(--studio-accent)) 8%,var(--studio-panel)))}
+.studio .bw-metric-icon svg,.studio .bw-app-icon svg{width:21px;height:21px}
+.studio .bw-metric-content{display:grid;gap:4px;min-width:0}
+.studio .bw-metric-content small{font-size:var(--bw-text-xs);line-height:1.35;opacity:.85;overflow-wrap:anywhere}
+.studio .bw-metric-content strong{font-size:clamp(22px,2.4vw,30px);line-height:1.15;font-variant-numeric:tabular-nums;color:var(--studio-fg);overflow-wrap:anywhere}
+.studio .bw-metric-detail{font-size:var(--bw-text-xs);opacity:.8;overflow-wrap:anywhere}
+.studio:not(.office) .studio-dashboard-grid .studio-tile{box-shadow:var(--bw-shadow-card);grid-template-columns:36px minmax(0,1fr) 16px}
+.studio:not(.office) .studio-dashboard-grid .studio-tile .studio-nav-icon{box-sizing:border-box;width:36px;height:36px;padding:8px;border-radius:var(--bw-radius-control);background:color-mix(in srgb,var(--studio-accent) 12%,var(--studio-panel))}
+.studio:not(.office) .studio-coverage{box-shadow:var(--bw-shadow-card)}
+.office.studio .office-widget{margin-bottom:var(--bw-space-6)}
+.office.studio .office-widget .office-heading{gap:var(--bw-space-3);flex-wrap:wrap;margin-bottom:var(--bw-space-3)}
+.office.studio .office-widget .office-heading h2{margin:0;font-size:18px}
+.office.studio .office-widget .office-apps button:not(:disabled):hover,.studio:not(.office) .studio-dashboard-grid .studio-tile:hover{border-color:var(--studio-accent);box-shadow:var(--bw-shadow-raised)}
+.office.studio .office-hero{background:radial-gradient(ellipse at 90% 10%,color-mix(in srgb,var(--studio-accent) 16%,transparent),transparent 65%),var(--studio-panel);border-radius:var(--bw-radius-card);box-shadow:var(--bw-shadow-card)}
+@media(max-width:480px){.studio .bw-metrics{grid-template-columns:1fr}}
