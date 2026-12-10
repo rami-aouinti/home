@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 namespace App\Media;
-use Doctrine\DBAL\Connection;
+use App\Media\Application\MediaFolderService;
+use App\Media\Application\MediaLabelService;
+use App\Media\Application\MediaVersionService;
+use App\Media\Infrastructure\Persistence\MediaWriteRepository;
 use App\Media\Application\MediaIntegrityService;
 use App\Media\Infrastructure\MediaStorage;
 use App\Media\Infrastructure\MediaImageProcessor;
@@ -11,7 +14,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 final readonly class MediaLibrary
 {
  private const TYPES=MediaStorage::TYPES;
- public function __construct(private Connection $db, private MediaStorage $storage, private MediaIntegrityService $integrityService, private MediaImageProcessor $imageProcessor, private MediaReadRepository $reads) {}
+ public function __construct(private MediaWriteRepository $writes, private MediaStorage $storage, private MediaIntegrityService $integrityService, private MediaImageProcessor $imageProcessor, private MediaReadRepository $reads, private MediaFolderService $foldersService, private MediaLabelService $labelsService, private MediaVersionService $versionsService) {}
  public function upload(UploadedFile $file,int $actor,?string $folder=null,?string $sourceId=null,?array $transformation=null): array
  {
   $this->assertFolder($folder);
@@ -38,7 +41,7 @@ final readonly class MediaLibrary
    chmod($path,0600); if (is_file($thumb)) { chmod($thumb,0600); }
    $name=basename(str_replace('\\','/',$file->getClientOriginalName()));
    if (!preg_match('//u',$name)||strlen($name)>240||preg_match('/[\x00-\x1f\x7f]/',$name)) { $name='upload.'.$ext; }
-   $this->db->insert('portfolio_media',['id'=>$id,'filename'=>$name,'mime'=>$mime,'size_bytes'=>filesize($path),'sha256'=>hash_file('sha256',$path),'alt_de'=>$parent['altDe']??'','alt_en'=>$parent['altEn']??'','width'=>$width,'height'=>$height,'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder,'source_asset_id'=>$sourceId,'root_asset_id'=>$parent===null?null:($parent['rootAssetId']??$sourceId),'transformation'=>$parent===null?null:json_encode($transformation??[],JSON_THROW_ON_ERROR)]);
+   $this->writes->insert(['id'=>$id,'filename'=>$name,'mime'=>$mime,'size_bytes'=>filesize($path),'sha256'=>hash_file('sha256',$path),'alt_de'=>$parent['altDe']??'','alt_en'=>$parent['altEn']??'','width'=>$width,'height'=>$height,'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder,'source_asset_id'=>$sourceId,'root_asset_id'=>$parent===null?null:($parent['rootAssetId']??$sourceId),'transformation'=>$parent===null?null:json_encode($transformation??[],JSON_THROW_ON_ERROR)]);
   } catch (\Throwable $e) { if (is_file($path)) { unlink($path); } if (is_file($thumb)) { unlink($thumb); } throw $e; }
   return $this->find($id)??throw new \RuntimeException('Media metadata unavailable');
  }
@@ -51,39 +54,13 @@ final readonly class MediaLibrary
   return array_map($this->view(...),$this->reads->list($page,$folder,$scoped,$trash,$query,$sort,$filter,$favorites,$duplicates,$label,$publishedOnly,$recentOnly));
  }
 
- public function labels(): array
- {
-  return $this->db->fetchAllAssociative('SELECT id,kind,name FROM portfolio_media_label ORDER BY kind,name,id');
- }
- public function createLabel(string $kind,string $name): array
- {
-  if (!in_array($kind,['tag','collection'],true)) { throw new \InvalidArgumentException('Invalid label kind'); }
-  $name=MediaName::validate($name,100);
-  $id=bin2hex(random_bytes(16));
-  $this->db->executeStatement('INSERT INTO portfolio_media_label (id,kind,name) VALUES (?,?,?) ON DUPLICATE KEY UPDATE name=name',[$id,$kind,$name]);
-  return $this->db->fetchAssociative('SELECT id,kind,name FROM portfolio_media_label WHERE kind=? AND name=?',[$kind,$name]);
- }
- public function assetLabels(string $id): ?array
- {
-  if ($this->find($id)===null) { return null; }
-  return $this->db->fetchAllAssociative('SELECT l.id,l.kind,l.name FROM portfolio_media_label l JOIN portfolio_media_label_link a ON a.label_id=l.id WHERE a.asset_id=? ORDER BY l.kind,l.name',[$id]);
- }
- public function replaceLabels(string $id,array $labels): array
- {
-  if (count($labels)>30) { throw new \InvalidArgumentException('Maximum 30 labels'); }
-  foreach ($labels as $label) { if (!is_string($label)||!preg_match('/^[a-f0-9]{32}$/D',$label)) { throw new \InvalidArgumentException('Invalid label'); } }
-  $labels=array_values(array_unique($labels));sort($labels);
-  return $this->db->transactional(function () use ($id,$labels): array {
-   if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$id])) { throw new \InvalidArgumentException('Asset not found'); }
-   foreach ($labels as $label) { if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media_label WHERE id=?',[$label])) { throw new \InvalidArgumentException('Label not found'); } }
-   $this->db->delete('portfolio_media_label_link',['asset_id'=>$id]);
-   foreach ($labels as $label) { $this->db->insert('portfolio_media_label_link',['asset_id'=>$id,'label_id'=>$label]); }
-   return $this->assetLabels($id)??[];
-  });
- }
+ public function labels(): array { return $this->labelsService->labels(); }
+ public function createLabel(string $kind,string $name): array { return $this->labelsService->createLabel($kind,$name); }
+ public function assetLabels(string $id): ?array { return $this->labelsService->assetLabels($id); }
+ public function replaceLabels(string $id,array $labels): array { return $this->labelsService->replaceLabels($id,$labels); }
  public function favorite(string $id,bool $favorite): ?array
  {
-  $this->db->executeStatement('UPDATE portfolio_media SET favorite=? WHERE id=? AND deleted_at IS NULL',[(int)$favorite,$id]);
+  $this->writes->updateActive($id,['favorite'=>(int)$favorite]);
   return $this->find($id);
  }
  public function statistics(): array
@@ -100,31 +77,18 @@ final readonly class MediaLibrary
   if ($this->find($id)===null) { return null; }
   foreach (['altDe','altEn'] as $field) { if (!is_string($data[$field]??null)||strlen($data[$field])>250) { throw new \InvalidArgumentException('Invalid alt text'); } }
   if (!is_bool($data['published']??null)) { throw new \InvalidArgumentException('Publication flag required'); }
-  $this->db->executeStatement('UPDATE portfolio_media SET alt_de=?,alt_en=?,published=? WHERE id=? AND deleted_at IS NULL',[trim($data['altDe']),trim($data['altEn']),(int)$data['published'],$id]);
+  $this->writes->updateActive($id,['alt_de'=>trim($data['altDe']),'alt_en'=>trim($data['altEn']),'published'=>(int)$data['published']]);
   return $this->find($id);
  }
 
- public function assertFolder(?string $id): void
- {
-  if ($id!==null&&(!preg_match('/^[a-f0-9]{32}$/D',$id)||!$this->db->fetchOne('SELECT 1 FROM portfolio_media_folder WHERE id=?',[$id]))) { throw new \InvalidArgumentException('Folder not found'); }
- }
- public function folders(): array
- {
-  return $this->db->fetchAllAssociative('SELECT id,parent_id AS parentId,name FROM portfolio_media_folder ORDER BY name,id');
- }
- public function createFolder(string $name,?string $parent): array
- {
-  $name=MediaName::validate($name,150);
-  $this->assertFolder($parent);
-  $id=bin2hex(random_bytes(16));
-  $this->db->insert('portfolio_media_folder',['id'=>$id,'parent_id'=>$parent,'name'=>$name,'created_at'=>gmdate('Y-m-d H:i:s')]);
-  return ['id'=>$id,'parentId'=>$parent,'name'=>$name];
- }
+ public function assertFolder(?string $id): void { $this->foldersService->assertFolder($id); }
+ public function folders(): array { return $this->foldersService->folders(); }
+ public function createFolder(string $name,?string $parent): array { return $this->foldersService->createFolder($name,$parent); }
  public function moveAsset(string $id,?string $folder): ?array
  {
   $this->assertFolder($folder);
   if ($this->find($id)===null) { return null; }
-  $this->db->executeStatement('UPDATE portfolio_media SET folder_id=? WHERE id=? AND deleted_at IS NULL',[$folder,$id]);
+  $this->writes->updateActive($id,['folder_id'=>$folder]);
   return $this->find($id);
  }
 
@@ -136,36 +100,20 @@ final readonly class MediaLibrary
   $ext=self::TYPES[$item['mime']];
   $given=strtolower(pathinfo($name,PATHINFO_EXTENSION));
   if ($given!==$ext&&!($ext==='jpg'&&$given==='jpeg')) { throw new \InvalidArgumentException('Keep the original file extension'); }
-  $this->db->executeStatement('UPDATE portfolio_media SET filename=? WHERE id=? AND deleted_at IS NULL',[$name,$id]);
+  $this->writes->updateActive($id,['filename'=>$name]);
   return $this->find($id);
  }
- public function editFolder(string $id,string $name,?string $parent): array
- {
-  $name=MediaName::validate($name,150);
-  return $this->db->transactional(function () use ($id,$name,$parent): array {
-   // Serialize tree edits; lock rows in a deterministic order before checking ancestry.
-   $rows=$this->db->fetchAllAssociative('SELECT id,parent_id FROM portfolio_media_folder ORDER BY id FOR UPDATE');
-   $parents=[];foreach ($rows as $row) { $parents[$row['id']]=$row['parent_id']; }
-   if (!array_key_exists($id,$parents)||($parent!==null&&!array_key_exists($parent,$parents))) { throw new \InvalidArgumentException('Folder not found'); }
-   $seen=[];$cursor=$parent;
-   while ($cursor!==null) {
-    if ($cursor===$id||isset($seen[$cursor])||!array_key_exists($cursor,$parents)) { throw new \InvalidArgumentException('Invalid folder hierarchy'); }
-    $seen[$cursor]=true;$cursor=$parents[$cursor];
-   }
-   $this->db->update('portfolio_media_folder',['name'=>$name,'parent_id'=>$parent],['id'=>$id]);
-   return ['id'=>$id,'name'=>$name,'parentId'=>$parent];
-  });
- }
+ public function editFolder(string $id,string $name,?string $parent): array { return $this->foldersService->editFolder($id,$name,$parent); }
  public function moveAssets(array $ids,?string $folder): int
  {
   if (count($ids)<1||count($ids)>50) { throw new \InvalidArgumentException('Select 1 to 50 files'); }
   foreach ($ids as $id) { if (!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)) { throw new \InvalidArgumentException('Invalid asset ID'); } }
   $ids=array_values(array_unique($ids));sort($ids);
-  return $this->db->transactional(function () use ($ids,$folder): int {
+  return $this->writes->transaction(function () use ($ids,$folder): int {
    $this->assertFolder($folder);
    foreach ($ids as $id) {
-    if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$id])) { throw new \InvalidArgumentException('Asset not found'); }
-    $this->db->update('portfolio_media',['folder_id'=>$folder],['id'=>$id]);
+    if ($this->writes->lockActive($id)===null) { throw new \InvalidArgumentException('Asset not found'); }
+    $this->writes->moveLocked($id,$folder);
    }
    return count($ids);
   });
@@ -176,11 +124,11 @@ final readonly class MediaLibrary
   if (count($ids)<1||count($ids)>50) { throw new \InvalidArgumentException('Select 1 to 50 files'); }
   foreach ($ids as $id) { if (!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)) { throw new \InvalidArgumentException('Invalid asset ID'); } }
   $ids=array_values(array_unique($ids));sort($ids);
-  return $this->db->transactional(function () use ($ids,$restore): int {
+  return $this->writes->transaction(function () use ($ids,$restore): int {
    foreach ($ids as $id) {
-    $row=$this->db->fetchAssociative('SELECT published,deleted_at FROM portfolio_media WHERE id=? FOR UPDATE',[$id]);
-    if ($row===false||($restore?($row['deleted_at']===null):($row['deleted_at']!==null||(bool)$row['published']))) { throw new \InvalidArgumentException('Only private active files can be trashed; only trashed files can be restored'); }
-    $this->db->update('portfolio_media',['deleted_at'=>$restore?null:gmdate('Y-m-d H:i:s')],['id'=>$id]);
+    $row=$this->writes->lockState($id);
+    if ($row===null||($restore?($row['deleted_at']===null):($row['deleted_at']!==null||(bool)$row['published']))) { throw new \InvalidArgumentException('Only private active files can be trashed; only trashed files can be restored'); }
+    $this->writes->setDeletedLocked($id,$restore?null:gmdate('Y-m-d H:i:s'));
    }
    return count($ids);
   });
@@ -192,11 +140,11 @@ final readonly class MediaLibrary
   foreach ($ids as $id) { if (!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)) { throw new \InvalidArgumentException('Invalid asset ID'); } }
   $ids=array_values(array_unique($ids));sort($ids);$created=[];
   try {
-   return $this->db->transactional(function () use ($ids,$folder,$actor,&$created): int {
+   return $this->writes->transaction(function () use ($ids,$folder,$actor,&$created): int {
     $this->assertFolder($folder);
     foreach ($ids as $id) {
-     $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$id]);
-     if ($row===false) { throw new \InvalidArgumentException('Asset not found'); }
+     $row=$this->writes->lockActive($id);
+     if ($row===null) { throw new \InvalidArgumentException('Asset not found'); }
      $new=bin2hex(random_bytes(16));$ext=self::TYPES[$row['mime']];
      $suffixes=['.'.$ext];if ($row['width']!==null) { $suffixes[]='-thumb.webp'; }
      foreach ($suffixes as $suffix) {
@@ -205,7 +153,7 @@ final readonly class MediaLibrary
      }
      $name=pathinfo($row['filename'],PATHINFO_FILENAME).'-copy.'.$ext;
      if (strlen($name)>240) { $name='copy-'.$new.'.'.$ext; }
-     $this->db->insert('portfolio_media',['id'=>$new,'filename'=>$name,'mime'=>$row['mime'],'size_bytes'=>$row['size_bytes'],'sha256'=>$row['sha256'],'alt_de'=>$row['alt_de'],'alt_en'=>$row['alt_en'],'width'=>$row['width'],'height'=>$row['height'],'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder,'source_asset_id'=>$id,'root_asset_id'=>$row['root_asset_id']??$id,'transformation'=>json_encode(['operation'=>'copy'],JSON_THROW_ON_ERROR)]);
+     $this->writes->insert(['id'=>$new,'filename'=>$name,'mime'=>$row['mime'],'size_bytes'=>$row['size_bytes'],'sha256'=>$row['sha256'],'alt_de'=>$row['alt_de'],'alt_en'=>$row['alt_en'],'width'=>$row['width'],'height'=>$row['height'],'published'=>0,'created_at'=>gmdate('Y-m-d H:i:s'),'actor_id'=>$actor,'folder_id'=>$folder,'source_asset_id'=>$id,'root_asset_id'=>$row['root_asset_id']??$id,'transformation'=>json_encode(['operation'=>'copy'],JSON_THROW_ON_ERROR)]);
     }
     return count($ids);
    });
@@ -214,13 +162,11 @@ final readonly class MediaLibrary
 
  public function versions(string $id,int $page=1): ?array
  {
-  $item=$this->find($id);
-  if ($item===null) { return null; }
-  $root=$item['rootAssetId']??$id;
-  $rows=$this->reads->versionRows($root,$page);
-  return ['rootId'=>$root,'items'=>array_map($this->view(...),array_slice($rows,0,50)),'hasMore'=>count($rows)>50,'page'=>$page];
+  $result=$this->versionsService->versions($id,$page);
+  if ($result===null) { return null; }
+  $result['items']=array_map($this->view(...),$result['items']);
+  return $result;
  }
-
  public function integrity(int $page=1): array
  {
   return $this->integrityService->integrity($page);
