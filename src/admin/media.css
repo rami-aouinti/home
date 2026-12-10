@@ -128,3 +128,11 @@
 .studio .media-picker-explorer .media-toolbar button{margin:0;min-height:32px;font-size:12px;padding:6px 9px}
 .studio .media-picker-explorer .media-toolbar button[aria-pressed=true]{color:var(--studio-accent);border-color:var(--studio-accent)}
 .studio .media-picker-explorer .media-grid{grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:8px}
+
+.media-health-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.media-health-summary span{display:grid;gap:4px;padding:10px;border:1px solid var(--studio-border);border-radius:8px;font-size:12px}
+.media-health-summary strong{font-size:20px}
+.media-health-list{display:grid;gap:6px;margin:10px 0}
+.media-health-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid var(--studio-border);border-radius:7px;overflow-wrap:anywhere;font-size:12px}
+.media-health-row>div:first-child{display:grid;gap:4px;min-width:0}
+.media-health-row small{opacity:.7}.media-health-ok{color:var(--studio-accent)}.media-health-error{color:#ef4444;text-align:right}
