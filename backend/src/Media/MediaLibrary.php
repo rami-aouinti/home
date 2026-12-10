@@ -55,15 +55,34 @@ final readonly class MediaLibrary
  {
   $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=? AND deleted_at IS NULL',[$id]); return $row===false?null:$this->view($row);
  }
- public function list(int $page,?string $folder=null,bool $scoped=false,bool $trash=false): array
+ public function list(int $page,?string $folder=null,bool $scoped=false,bool $trash=false,string $query='',string $sort='recent',string $filter='all',bool $favorites=false,bool $duplicates=false): array
  {
-  $where=$trash?' WHERE deleted_at IS NOT NULL':' WHERE deleted_at IS NULL'.($scoped?($folder===null?' AND folder_id IS NULL':' AND folder_id=?'):'');
-  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT * FROM portfolio_media'.$where.' ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET '.(($page-1)*50),!$trash&&$scoped&&$folder!==null?[$folder]:[]));
+  $conditions=[$trash?'m.deleted_at IS NOT NULL':'m.deleted_at IS NULL'];$params=[];
+  if (!$trash&&$scoped) { $conditions[]=$folder===null?'m.folder_id IS NULL':'m.folder_id=?';if ($folder!==null) { $params[]=$folder; } }
+  if ($query!=='') { $conditions[]="(m.filename LIKE ? ESCAPE '!' OR m.alt_de LIKE ? ESCAPE '!' OR m.alt_en LIKE ? ESCAPE '!')";$pattern='%'.strtr($query,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';array_push($params,$pattern,$pattern,$pattern); }
+  $condition=match($filter) {'images'=>"m.mime LIKE 'image/%'",'pdf'=>"m.mime='application/pdf'",'private'=>'m.published=0','public'=>'m.published=1',default=>null};
+  if ($condition!==null) { $conditions[]=$condition; }
+  if ($favorites) { $conditions[]='m.favorite=1'; }
+  if ($duplicates) { $conditions[]='EXISTS (SELECT 1 FROM portfolio_media d WHERE d.sha256=m.sha256 AND d.id<>m.id AND d.deleted_at IS NULL)'; }
+  $order=match($sort) {'name'=>'m.filename ASC','oldest'=>'m.created_at ASC','size'=>'m.size_bytes DESC','format'=>'m.mime ASC,m.filename ASC',default=>'m.created_at DESC'};
+  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT m.* FROM portfolio_media m WHERE '.implode(' AND ',$conditions).' ORDER BY '.$order.',m.id DESC LIMIT 50 OFFSET '.(($page-1)*50),$params));
+ }
+ public function favorite(string $id,bool $favorite): ?array
+ {
+  $this->db->executeStatement('UPDATE portfolio_media SET favorite=? WHERE id=? AND deleted_at IS NULL',[(int)$favorite,$id]);
+  return $this->find($id);
+ }
+ public function statistics(): array
+ {
+  $row=$this->db->fetchAssociative('SELECT COUNT(*) AS total,COALESCE(SUM(size_bytes),0) AS bytes,COALESCE(SUM(published),0) AS published,COALESCE(SUM(favorite),0) AS favorites FROM portfolio_media WHERE deleted_at IS NULL');
+  $trash=$this->db->fetchAssociative('SELECT COUNT(*) AS total,COALESCE(SUM(size_bytes),0) AS bytes FROM portfolio_media WHERE deleted_at IS NOT NULL');
+  $duplicates=$this->db->fetchOne('SELECT COALESCE(SUM(n-1),0) FROM (SELECT COUNT(*) n FROM portfolio_media WHERE deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1) d');
+  return ['total'=>(int)$row['total'],'bytes'=>(int)$row['bytes'],'published'=>(int)$row['published'],'favorites'=>(int)$row['favorites'],'trashCount'=>(int)$trash['total'],'trashBytes'=>(int)$trash['bytes'],'duplicateCopies'=>(int)$duplicates,'folders'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM portfolio_media_folder')];
  }
  private function view(array $row): array
  {
   $id=$row['id']; $ext=self::TYPES[$row['mime']]; $public=(bool)$row['published'];
-  return ['id'=>$id,'sourceAssetId'=>$row['source_asset_id']??null,'rootAssetId'=>$row['root_asset_id']??null,'transformation'=>isset($row['transformation'])?json_decode($row['transformation'],true,16,JSON_THROW_ON_ERROR):null,'deletedAt'=>$row['deleted_at']??null,'folderId'=>$row['folder_id']??null,'filename'=>$row['filename'],'mime'=>$row['mime'],'sizeBytes'=>(int)$row['size_bytes'],'sha256'=>$row['sha256'],'width'=>$row['width']===null?null:(int)$row['width'],'height'=>$row['height']===null?null:(int)$row['height'],'altDe'=>$row['alt_de'],'altEn'=>$row['alt_en'],'published'=>$public,'createdAt'=>$row['created_at'],'privateUrl'=>'/api/v1/admin/media/'.$id.'/file','publicUrl'=>$public?'/api/v1/media/'.$id.'.'.$ext:null,'thumbnailUrl'=>$row['width']===null?null:'/api/v1/admin/media/'.$id.'/thumbnail'];
+  return ['id'=>$id,'favorite'=>(bool)($row['favorite']??false),'sourceAssetId'=>$row['source_asset_id']??null,'rootAssetId'=>$row['root_asset_id']??null,'transformation'=>isset($row['transformation'])?json_decode($row['transformation'],true,16,JSON_THROW_ON_ERROR):null,'deletedAt'=>$row['deleted_at']??null,'folderId'=>$row['folder_id']??null,'filename'=>$row['filename'],'mime'=>$row['mime'],'sizeBytes'=>(int)$row['size_bytes'],'sha256'=>$row['sha256'],'width'=>$row['width']===null?null:(int)$row['width'],'height'=>$row['height']===null?null:(int)$row['height'],'altDe'=>$row['alt_de'],'altEn'=>$row['alt_en'],'published'=>$public,'createdAt'=>$row['created_at'],'privateUrl'=>'/api/v1/admin/media/'.$id.'/file','publicUrl'=>$public?'/api/v1/media/'.$id.'.'.$ext:null,'thumbnailUrl'=>$row['width']===null?null:'/api/v1/admin/media/'.$id.'/thumbnail'];
  }
  public function update(string $id,array $data): ?array
  {
