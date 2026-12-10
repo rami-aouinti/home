@@ -6,11 +6,12 @@ use App\Media\Application\MediaIntegrityService;
 use App\Media\Infrastructure\MediaStorage;
 use App\Media\Infrastructure\MediaImageProcessor;
 use App\Media\Domain\MediaName;
+use App\Media\Infrastructure\Persistence\MediaReadRepository;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 final readonly class MediaLibrary
 {
  private const TYPES=MediaStorage::TYPES;
- public function __construct(private Connection $db, private MediaStorage $storage, private MediaIntegrityService $integrityService, private MediaImageProcessor $imageProcessor) {}
+ public function __construct(private Connection $db, private MediaStorage $storage, private MediaIntegrityService $integrityService, private MediaImageProcessor $imageProcessor, private MediaReadRepository $reads) {}
  public function upload(UploadedFile $file,int $actor,?string $folder=null,?string $sourceId=null,?array $transformation=null): array
  {
   $this->assertFolder($folder);
@@ -43,22 +44,11 @@ final readonly class MediaLibrary
  }
  public function find(string $id): ?array
  {
-  $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=? AND deleted_at IS NULL',[$id]); return $row===false?null:$this->view($row);
+  $row=$this->reads->findActive($id); return $row===null?null:$this->view($row);
  }
  public function list(int $page,?string $folder=null,bool $scoped=false,bool $trash=false,string $query='',string $sort='recent',string $filter='all',bool $favorites=false,bool $duplicates=false,?string $label=null,bool $publishedOnly=false,bool $recentOnly=false): array
  {
-  $conditions=[$trash?'m.deleted_at IS NOT NULL':'m.deleted_at IS NULL'];$params=[];
-  if (!$trash&&$scoped) { $conditions[]=$folder===null?'m.folder_id IS NULL':'m.folder_id=?';if ($folder!==null) { $params[]=$folder; } }
-  if ($query!=='') { $conditions[]="(m.filename LIKE ? ESCAPE '!' OR m.alt_de LIKE ? ESCAPE '!' OR m.alt_en LIKE ? ESCAPE '!')";$pattern='%'.strtr($query,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';array_push($params,$pattern,$pattern,$pattern); }
-  $condition=match($filter) {'images'=>"m.mime LIKE 'image/%'",'pdf'=>"m.mime='application/pdf'",'private'=>'m.published=0','public'=>'m.published=1',default=>null};
-  if ($condition!==null) { $conditions[]=$condition; }
-  if ($favorites) { $conditions[]='m.favorite=1'; }
-  if ($duplicates) { $conditions[]='EXISTS (SELECT 1 FROM portfolio_media d WHERE d.sha256=m.sha256 AND d.id<>m.id AND d.deleted_at IS NULL)'; }
-  if ($label!==null) { $conditions[]='EXISTS (SELECT 1 FROM portfolio_media_label_link l WHERE l.asset_id=m.id AND l.label_id=?)';$params[]=$label; }
-  if ($publishedOnly) { $conditions[]='m.published=1'; }
-  if ($recentOnly) { $conditions[]='m.created_at>=?';$params[]=gmdate('Y-m-d H:i:s',time()-30*86400); }
-  $order=match($sort) {'name'=>'m.filename ASC','oldest'=>'m.created_at ASC','size'=>'m.size_bytes DESC','format'=>'m.mime ASC,m.filename ASC',default=>'m.created_at DESC'};
-  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT m.* FROM portfolio_media m WHERE '.implode(' AND ',$conditions) .' ORDER BY '.$order.($sort==='oldest'?',m.id ASC':',m.id DESC').' LIMIT 50 OFFSET '.(($page-1)*50),$params));
+  return array_map($this->view(...),$this->reads->list($page,$folder,$scoped,$trash,$query,$sort,$filter,$favorites,$duplicates,$label,$publishedOnly,$recentOnly));
  }
 
  public function labels(): array
@@ -98,10 +88,7 @@ final readonly class MediaLibrary
  }
  public function statistics(): array
  {
-  $row=$this->db->fetchAssociative('SELECT COUNT(*) AS total,COALESCE(SUM(size_bytes),0) AS bytes,COALESCE(SUM(published),0) AS published,COALESCE(SUM(favorite),0) AS favorites FROM portfolio_media WHERE deleted_at IS NULL');
-  $trash=$this->db->fetchAssociative('SELECT COUNT(*) AS total,COALESCE(SUM(size_bytes),0) AS bytes FROM portfolio_media WHERE deleted_at IS NOT NULL');
-  $duplicates=$this->db->fetchOne('SELECT COALESCE(SUM(n-1),0) FROM (SELECT COUNT(*) n FROM portfolio_media WHERE deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1) d');
-  return ['total'=>(int)$row['total'],'bytes'=>(int)$row['bytes'],'published'=>(int)$row['published'],'favorites'=>(int)$row['favorites'],'trashCount'=>(int)$trash['total'],'trashBytes'=>(int)$trash['bytes'],'duplicateCopies'=>(int)$duplicates,'folders'=>(int)$this->db->fetchOne('SELECT COUNT(*) FROM portfolio_media_folder')];
+  return $this->reads->statistics();
  }
  private function view(array $row): array
  {
@@ -230,7 +217,7 @@ final readonly class MediaLibrary
   $item=$this->find($id);
   if ($item===null) { return null; }
   $root=$item['rootAssetId']??$id;
-  $rows=$this->db->fetchAllAssociative('SELECT * FROM portfolio_media WHERE (id=? OR root_asset_id=?) AND deleted_at IS NULL ORDER BY created_at ASC,id ASC LIMIT 51 OFFSET '.(($page-1)*50),[$root,$root]);
+  $rows=$this->reads->versionRows($root,$page);
   return ['rootId'=>$root,'items'=>array_map($this->view(...),array_slice($rows,0,50)),'hasMore'=>count($rows)>50,'page'=>$page];
  }
 
@@ -242,8 +229,8 @@ final readonly class MediaLibrary
  {
   if (!preg_match('/^[a-f0-9]{32}$/D',$id)) { return null; }
   // Binary delivery does not need labels, transformation JSON or presentation metadata.
-  $row=$this->db->fetchAssociative('SELECT mime,width,sha256 FROM portfolio_media WHERE id=? AND deleted_at IS NULL'.($public?' AND published=1':''),[$id]);
-  if ($row===false) { return null; }
+  $row=$this->reads->binaryMetadata($id,$public);
+  if ($row===null) { return null; }
   $ext=self::TYPES[$row['mime']]??null;
   if ($ext===null||($extension!==null&&$extension!==$ext)||($thumbnail&&$row['width']===null)) { return null; }
   $path=$this->storage->path($id,$thumbnail?'-thumb.webp':'.'.$ext);
