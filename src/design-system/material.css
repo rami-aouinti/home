@@ -98,3 +98,40 @@
  .studio :is(.studio-command-trigger,.bw-toolbar-action) kbd{display:none}
 }
 @media(max-width:420px){.office.studio .office-header .bw-toolbar-action{font-size:11px;gap:4px}}
+
+/* Native controls: adapted from Material buttons/forms/select/checkbox/table/pagination.
+ * Scope to private surfaces and preserve specialized calendar and explorer geometry. */
+.studio,.studio-login,.office-login{
+ --bw-shadow-button:0 4px 7px -1px rgb(0 0 0 / 11%),0 2px 4px -1px rgb(0 0 0 / 7%);
+ --bw-field-focus:color-mix(in srgb,var(--studio-accent) 24%,transparent);
+ --bw-danger:#b42318;
+}
+.dark :is(.studio,.studio-login,.office-login){--bw-danger:#fca5a5}
+.studio :is(button.studio-primary,button.office-primary),.studio-login button.studio-primary,.office-login button.office-primary{
+ box-shadow:var(--bw-shadow-button);transition:box-shadow var(--bw-duration) ease,filter var(--bw-duration) ease;
+}
+@media(hover:hover){
+ .studio :is(button.studio-primary,button.office-primary):not(:disabled):hover,.studio-login button.studio-primary:not(:disabled):hover,.office-login button.office-primary:not(:disabled):hover{box-shadow:var(--bw-shadow-raised);filter:brightness(.96)}
+}
+.studio :is(button.studio-primary,button.office-primary):disabled,.studio-login button:disabled,.office-login button:disabled{box-shadow:none;cursor:not-allowed}
+:is(.studio,.studio-login,.office-login) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]):not([type=hidden]),textarea,select){
+ box-sizing:border-box;max-width:100%;transition:border-color var(--bw-duration) ease,box-shadow var(--bw-duration) ease;
+}
+:is(.studio,.studio-login,.office-login) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),textarea,select):focus{
+ border-color:var(--studio-accent);box-shadow:0 0 0 3px var(--bw-field-focus);
+}
+:is(.studio,.studio-login,.office-login) :is(input,textarea)::placeholder{color:var(--studio-fg);opacity:.58}
+:is(.studio,.studio-login,.office-login) :is(input,textarea,select)[aria-invalid=true]{border-color:var(--bw-danger)}
+:is(.studio,.studio-login,.office-login) :is(input[type=checkbox],input[type=radio]){accent-color:var(--studio-accent);width:auto;max-width:100%;flex-shrink:0}
+:is(.studio,.studio-login,.office-login) :is(input[type=checkbox],input[type=radio]):focus-visible{outline:2px solid var(--studio-accent);outline-offset:3px}
+:is(.studio,.studio-login,.office-login) select{color-scheme:light}
+.dark :is(.studio,.studio-login,.office-login) select{color-scheme:dark}
+.studio :is(.task-table-scroll,.crm-table-wrap,.seo-table){max-width:100%;overflow-x:auto;border-radius:var(--bw-radius-card)}
+.studio :is(.task-table,.crm-table,.seo-table table) thead th{background:color-mix(in srgb,var(--studio-accent) 5%,var(--studio-panel));color:var(--studio-fg);font-size:11px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;border-bottom:1px solid var(--studio-border)}
+.studio :is(.task-table,.crm-table,.seo-table table) tbody td{border-bottom-color:var(--studio-border)}
+@media(hover:hover){.studio :is(.task-table,.crm-table,.seo-table table) tbody tr:hover{background:color-mix(in srgb,var(--studio-accent) 4%,var(--studio-panel))}}
+.studio .bw-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-block:16px;padding:8px;border-top:1px solid var(--studio-border)}
+.studio .bw-pagination button{min-height:34px;padding:6px 12px;border-radius:var(--bw-radius-control);font-size:12px}
+.studio .bw-pagination button:not(:disabled):hover{border-color:var(--studio-accent);color:var(--studio-accent)}
+.studio .bw-page-number{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding-inline:12px;background:color-mix(in srgb,var(--studio-accent) 12%,var(--studio-panel));color:var(--studio-accent);font-size:12px;font-weight:700;border-radius:var(--bw-radius-control);font-variant-numeric:tabular-nums}
+@media(max-width:480px){.studio .bw-pagination{gap:5px}.studio .bw-pagination button,.studio .bw-page-number{padding-inline:8px}}
