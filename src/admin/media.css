@@ -118,3 +118,13 @@
 .studio:not(.office) .media-office .media-storage-stats button{justify-self:start;min-height:28px;font-size:11px}
 .studio:not(.office) .media-office .media-toolbar label{min-width:100px}
 .studio:not(.office) .media-office .media-toolbar label:first-child{flex:2}
+
+.media-label-nav{display:grid;gap:4px;margin-top:12px;padding-top:10px;border-top:1px solid var(--studio-border)}
+.media-label-nav>strong{font-size:12px;padding:4px 8px}
+.studio .media-label-dialog fieldset{display:grid;gap:6px;border:1px solid var(--studio-border);border-radius:8px;padding:10px;margin:12px 0}
+.studio .media-label-dialog .media-label-option{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}
+.studio .media-label-dialog .media-label-option input{width:16px;height:16px;min-height:0;padding:0;accent-color:var(--studio-accent)}
+.studio .media-picker-explorer .media-toolbar{gap:8px}
+.studio .media-picker-explorer .media-toolbar button{margin:0;min-height:32px;font-size:12px;padding:6px 9px}
+.studio .media-picker-explorer .media-toolbar button[aria-pressed=true]{color:var(--studio-accent);border-color:var(--studio-accent)}
+.studio .media-picker-explorer .media-grid{grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:8px}
