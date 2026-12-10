@@ -1,0 +1,48 @@
+/* BroWorld Material tokens — adapted from scss/material-dashboard/_variables.scss.
+ * Reference: Vuetify Material Dashboard 2 PRO v3.0.0, Creative Tim (2022).
+ * No Vuetify runtime or global reset. Existing application palettes remain authoritative.
+ */
+.studio,.studio-login,.office-login {
+  --bw-space-1: .25rem;
+  --bw-space-2: .5rem;
+  --bw-space-3: .75rem;
+  --bw-space-4: 1rem;
+  --bw-space-6: 1.5rem;
+  --bw-radius-control: .5rem;
+  --bw-radius-card: .75rem;
+  --bw-radius-dialog: 1rem;
+  --bw-text-sm: .875rem;
+  --bw-text-xs: .75rem;
+  --bw-weight-semibold: 600;
+  --bw-shadow-card: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -1px rgb(0 0 0 / 6%);
+  --bw-shadow-raised: 0 8px 24px rgb(0 0 0 / 14%);
+  --bw-duration: 150ms;
+  --bw-gradient-accent: linear-gradient(135deg, color-mix(in srgb,var(--studio-accent) 82%,var(--studio-panel)),var(--studio-accent));
+}
+.dark :is(.studio,.studio-login,.office-login) {
+  --bw-shadow-card: 0 4px 6px -1px rgb(0 0 0 / 24%), 0 2px 4px -1px rgb(0 0 0 / 16%);
+  --bw-shadow-raised: 0 8px 24px rgb(0 0 0 / 35%);
+}
+/* Low-risk first consumers: no shell geometry or module scrolling changes. */
+.studio .studio-panel,.studio .visual-entry,.studio-login .studio-panel,.office-login form {
+  border-radius: var(--bw-radius-card);
+  box-shadow: var(--bw-shadow-card);
+}
+.office.studio :is(.office-metrics article,.office-apps article,.office-apps button) {
+  border-radius: var(--bw-radius-card);
+  box-shadow: var(--bw-shadow-card);
+}
+.studio :is(button,input:not([type=checkbox]):not([type=radio]),select,textarea):focus-visible,
+.studio-login :is(button,input):focus-visible,
+.office-login :is(button,input):focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 3px;
+}
+.studio :is(.studio-primary,.office-primary),.studio-login .studio-primary {
+  font-weight: var(--bw-weight-semibold);
+  border-radius: var(--bw-radius-control);
+}
+.studio .visual-heading h3 { font-weight: var(--bw-weight-semibold); }
+@media(prefers-reduced-motion:reduce) {
+  .studio,.studio-login,.office-login { --bw-duration: 0ms; }
+}

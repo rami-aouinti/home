@@ -11,6 +11,7 @@ import './security.css';
 import './desktop.css';
 import './mission.css';
 import './shell.css';
+import '../../design-system/material.css';
 import {WorkspaceIcon} from './WorkspaceIcon';
 import {TaskManager} from './TaskManager';
 import {Calendar} from './Calendar';

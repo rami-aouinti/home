@@ -13,6 +13,7 @@ import './visual.css';
 import {VisualEditor,cleanLines} from './VisualEditor';
 import './studio-premium.css';
 import './studio-shell.css';
+import '../design-system/material.css';
 import {StudioIcon} from './StudioIcon';
 import {AppearanceStudio} from './AppearanceStudio';
 import {RecruiterCrm} from './RecruiterCrm';
