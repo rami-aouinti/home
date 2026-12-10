@@ -6,43 +6,12 @@ import {ImageEditor} from './ImageEditor';
 import {DocumentViewer} from './DocumentViewer';
 import {exportMediaZip} from './mediaZip';
 import {StorageHealth} from './StorageHealth';
-import {acquireThumbnail} from './thumbnailQueue';
-type MediaLabel={id:string;kind:'tag'|'collection';name:string};
-type Folder={id:string;parentId:string|null;name:string};
-type Asset={favorite?:boolean;sourceAssetId?:string|null;rootAssetId?:string|null;transformation?:{operation?:string}|null;deletedAt?:string|null;folderId?:string|null;id:string;filename:string;mime:string;sizeBytes:number;width:number|null;height:number|null;published:boolean;altDe:string;altEn:string;publicUrl:string|null;thumbnailUrl:string|null;createdAt:string};
-type Access={token:string;fail:(e:unknown)=>void};
+import type {Asset,Folder,MediaLabel,Access} from './mediaTypes';
+import {allowed,formatSize} from './mediaTypes';
+import {Thumbnail,useObjectUrl} from './MediaThumbnail';
+import {Crop} from './MediaCrop';
+import {VersionHistory,LabelEditor} from './MediaDialogs';
 export const MediaAccess=createContext<Access|null>(null);
-const formatSize=(n:number)=>n<1024*1024?Math.round(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
-const allowed=['image/jpeg','image/png','image/webp','application/pdf'];
-function useObjectUrl(file:Blob|null){const [url,setUrl]=useState('');useEffect(()=>{if(!file){setUrl('');return}const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next)},[file]);return url}
-function Thumbnail({asset,token}:{asset:Asset;token:string}){
- const ref=useRef<HTMLDivElement>(null),[visible,setVisible]=useState(false),[preview,setPreview]=useState<{url:string;token:string;blob:Blob}|null>(null),[failed,setFailed]=useState(false);
- const blob=preview?.url===asset.thumbnailUrl&&preview?.token===token?preview.blob:null;
- const url=useObjectUrl(blob);
- useEffect(()=>{const el=ref.current;if(!el)return;if(!('IntersectionObserver' in window)){setVisible(true);return}const observer=new IntersectionObserver(entries=>setVisible(entries.some(e=>e.isIntersecting)),{rootMargin:'180px'});observer.observe(el);return()=>observer.disconnect()},[]);
- useEffect(()=>{setPreview(null);setFailed(false);if(!visible||!asset.thumbnailUrl)return;let active=true;const source=asset.thumbnailUrl;const handle=acquireThumbnail(source,token);handle.promise.then(b=>{if(active)setPreview({url:source,token,blob:b})}).catch(()=>{if(active)setFailed(true)});return()=>{active=false;handle.release()}},[visible,asset.thumbnailUrl,token]);
- return <div ref={ref} className="media-thumb">{visible&&blob&&url?<img src={url} alt={asset.altEn||asset.filename} loading="lazy" decoding="async"/>:asset.mime==='application/pdf'?<span>PDF</span>:failed?<span>Preview unavailable</span>:asset.thumbnailUrl?<div className="media-thumb-skeleton" aria-label="Loading image preview"/>:<span>IMAGE</span>}</div>
-}
-function Crop({file,onApply,onCancel}:{file:File;onApply:(f:File)=>void;onCancel:()=>void}){
- const url=useObjectUrl(file),img=useRef<HTMLImageElement>(null),canvas=useRef<HTMLCanvasElement>(null);
- const [ratio,setRatio]=useState('1'),[zoom,setZoom]=useState(1),[x,setX]=useState(50),[y,setY]=useState(50),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- useEffect(()=>{const image=img.current,c=canvas.current;if(!ready||!image||!c)return;const r=Number(ratio),iw=image.naturalWidth,ih=image.naturalHeight;const w=Math.min(iw,ih*r)/zoom,h=w/r;const width=Math.max(1,Math.min(1600,Math.round(w))),height=Math.max(1,Math.round(width/r));c.width=width;c.height=height;const ctx=c.getContext('2d');ctx?.drawImage(image,(iw-w)*x/100,(ih-h)*y/100,w,h,0,0,width,height)},[ready,ratio,zoom,x,y]);
- function apply(){const c=canvas.current;if(!c||!ready||busy)return;setBusy(true);c.toBlob(blob=>{setBusy(false);if(!blob){setError('Unable to crop image');return}onApply(new File([blob],file.name.replace(/\.[^.]+$/,'')+'-crop.webp',{type:'image/webp'}))},'image/webp',.9)}
- return <div className="media-crop"><h3>Crop image</h3><img ref={img} src={url||undefined} hidden onLoad={()=>setReady(true)} onError={()=>setError('Image cannot be decoded')}/><canvas ref={canvas} aria-label="Crop preview"/><div className="media-controls"><label>Aspect ratio<select value={ratio} onChange={e=>setRatio(e.target.value)}><option value="1">Square · 1:1</option><option value="0.8">Portrait · 4:5</option><option value={String(16/9)}>Landscape · 16:9</option></select></label><label>Zoom<input type="range" min="1" max="3" step=".05" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label><label>Horizontal position<input type="range" min="0" max="100" value={x} onChange={e=>setX(Number(e.target.value))}/></label><label>Vertical position<input type="range" min="0" max="100" value={y} onChange={e=>setY(Number(e.target.value))}/></label></div>{error&&<p role="alert">{error}</p>}<div className="studio-actions"><button type="button" onClick={onCancel}>Cancel crop</button><button type="button" className="studio-primary" disabled={!ready||busy} onClick={apply}>Apply crop</button></div></div>
-}
-function VersionHistory({asset,token,onClose,onEdit}:{asset:Asset;token:string;onClose:()=>void;onEdit:(a:Asset)=>void}){
- const dialog=useRef<HTMLDialogElement>(null),[page,setPage]=useState(1),[data,setData]=useState<{rootId:string;items:Asset[];hasMore:boolean}|null>(null),[error,setError]=useState('');
- useEffect(()=>{dialog.current?.showModal()},[]);
- useEffect(()=>{let active=true;setData(null);setError('');request<{rootId:string;items:Asset[];hasMore:boolean}>('/admin/media/'+asset.id+'/versions?page='+page,token).then(r=>{if(active)setData(r)}).catch(e=>{if(active)setError(e instanceof Error?e.message:String(e))});return()=>{active=false}},[asset.id,token,page]);
- return <dialog ref={dialog} className="media-dialog media-version-dialog" onCancel={e=>{e.preventDefault();onClose()}}><div className="visual-heading"><h2>Version history</h2><button type="button" onClick={onClose}>Close</button></div><p>{asset.filename}</p>{error?<p role="alert">{error}</p>:!data?<p role="status">Loading versions…</p>:<><div className="media-version-list">{data.items.map(a=><div key={a.id} className="media-version-row"><Thumbnail asset={a} token={token}/><div><strong>{a.filename}</strong><small>{a.id===data.rootId?'Original':a.transformation?.operation==='copy'?'Copy':'Edited version'}{a.id===asset.id?' · Current selection':''}</small><small>{a.createdAt} · {formatSize(a.sizeBytes)} · {a.published?'Public':'Private'}</small></div><div className="studio-actions">{a.mime.startsWith('image/')&&<button type="button" onClick={()=>onEdit(a)}>Edit</button>}<button type="button" onClick={()=>void download('/admin/media/'+a.id+'/file',token,a.filename).catch(e=>setError(String(e)))}>Download</button></div></div>)}</div><div className="studio-actions"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page}</span><button disabled={!data.hasMore} onClick={()=>setPage(p=>p+1)}>Next</button></div></>}</dialog>
-}
-function LabelEditor({asset,labels,token,onClose,onSaved}:{asset:Asset;labels:MediaLabel[];token:string;onClose:()=>void;onSaved:()=>void}){
- const dialog=useRef<HTMLDialogElement>(null),[ids,setIds]=useState<string[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
- useEffect(()=>{dialog.current?.showModal()},[]);
- useEffect(()=>{let active=true;request<{items:MediaLabel[]}>('/admin/media/'+asset.id+'/labels',token).then(r=>{if(active){setIds(r.items.map(l=>l.id));setLoading(false)}}).catch(e=>{if(active)setError(String(e))});return()=>{active=false}},[asset.id,token]);
- async function save(){setBusy(true);setError('');try{await request('/admin/media/'+asset.id+'/labels',token,{method:'PUT',body:JSON.stringify({ids})});onSaved()}catch(e){setError(String(e))}finally{setBusy(false)}}
- return <dialog ref={dialog} className="media-dialog media-label-dialog" onCancel={e=>{e.preventDefault();if(!busy)onClose()}}><div className="visual-heading"><h2>Tags &amp; collections</h2><button disabled={busy} onClick={onClose}>Close</button></div><p>{asset.filename}</p>{error&&<p role="alert">{error}</p>}{loading?<p>Loading labels…</p>:<>{(['tag','collection'] as const).map(kind=><fieldset key={kind}><legend>{kind==='tag'?'Tags':'Collections'}</legend>{labels.filter(l=>l.kind===kind).map(l=><label key={l.id} className="media-label-option"><input type="checkbox" checked={ids.includes(l.id)} disabled={busy||(!ids.includes(l.id)&&ids.length>=30)} onChange={()=>setIds(prev=>prev.includes(l.id)?prev.filter(id=>id!==l.id):[...prev,l.id])}/>{l.name}</label>)}</fieldset>)}<button disabled={busy} onClick={()=>void save()}>Save labels</button></>}</dialog>
-}
 export function MediaStudio({token,fail,onDirty}:Access&{onDirty:(v:boolean)=>void}){
  const [items,setItems]=useState<Asset[]>([]),[page,setPage]=useState(1),[query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[file,setFile]=useState<File|null>(null),[crop,setCrop]=useState(false),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selected,setSelected]=useState<Asset|null>(null),[hover,setHover]=useState(false);
  const [folders,setFolders]=useState<Folder[]>([]),[folder,setFolder]=useState<string|null>(null),[folderName,setFolderName]=useState(''),[dropTarget,setDropTarget]=useState<string|null>(null);
