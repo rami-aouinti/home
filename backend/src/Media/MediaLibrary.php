@@ -68,7 +68,7 @@ final readonly class MediaLibrary
   if ($publishedOnly) { $conditions[]='m.published=1'; }
   if ($recentOnly) { $conditions[]='m.created_at>=?';$params[]=gmdate('Y-m-d H:i:s',time()-30*86400); }
   $order=match($sort) {'name'=>'m.filename ASC','oldest'=>'m.created_at ASC','size'=>'m.size_bytes DESC','format'=>'m.mime ASC,m.filename ASC',default=>'m.created_at DESC'};
-  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT m.* FROM portfolio_media m WHERE '.implode(' AND ',$conditions).' ORDER BY '.$order.',m.id DESC LIMIT 50 OFFSET '.(($page-1)*50),$params));
+  return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT m.* FROM portfolio_media m WHERE '.implode(' AND ',$conditions) .' ORDER BY '.$order.($sort==='oldest'?',m.id ASC':',m.id DESC').' LIMIT 50 OFFSET '.(($page-1)*50),$params));
  }
 
  public function labels(): array
@@ -278,12 +278,12 @@ final readonly class MediaLibrary
  public function file(string $id,bool $public=false,?string $extension=null,bool $thumbnail=false): ?array
  {
   if (!preg_match('/^[a-f0-9]{32}$/D',$id)) { return null; }
-  $item=$this->find($id);
-  if ($item===null||($public&&!$item['published'])) { return null; }
-  $ext=self::TYPES[$item['mime']];
-  if ($extension!==null&&$extension!==$ext) { return null; }
-  if ($thumbnail&&$item['width']===null) { return null; }
+  // Binary delivery does not need labels, transformation JSON or presentation metadata.
+  $row=$this->db->fetchAssociative('SELECT mime,width,sha256 FROM portfolio_media WHERE id=? AND deleted_at IS NULL'.($public?' AND published=1':''),[$id]);
+  if ($row===false) { return null; }
+  $ext=self::TYPES[$row['mime']]??null;
+  if ($ext===null||($extension!==null&&$extension!==$ext)||($thumbnail&&$row['width']===null)) { return null; }
   $path=$this->root.'/'.$id.($thumbnail?'-thumb.webp':'.'.$ext);
-  return is_file($path)&&!is_link($path)&&is_readable($path)?['path'=>$path,'etag'=>$item['sha256'],'mime'=>$thumbnail?'image/webp':$item['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
+  return is_file($path)&&!is_link($path)&&is_readable($path)?['path'=>$path,'etag'=>$row['sha256'],'mime'=>$thumbnail?'image/webp':$row['mime'],'filename'=>$id.'.'.($thumbnail?'webp':$ext)]:null;
  }
 }
