@@ -112,3 +112,9 @@
 .media-viewer-properties h3{margin:0 0 12px;font-size:14px}
 .media-viewer-properties dt{font-size:11px;opacity:.7}.media-viewer-properties dd{margin:3px 0 12px;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:600px){.media-viewer-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.media-viewer-properties{max-height:140px}}
+
+.media-storage-stats{display:grid;gap:6px;border-top:1px solid var(--studio-border);margin-top:12px;padding:12px 4px 4px;overflow-wrap:anywhere}
+.media-storage-stats strong{font-size:12px}.media-storage-stats small{font-size:11px;opacity:.8}
+.studio:not(.office) .media-office .media-storage-stats button{justify-self:start;min-height:28px;font-size:11px}
+.studio:not(.office) .media-office .media-toolbar label{min-width:100px}
+.studio:not(.office) .media-office .media-toolbar label:first-child{flex:2}
