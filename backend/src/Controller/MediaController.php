@@ -16,7 +16,7 @@ final readonly class MediaController
  public function __construct(private MediaLibrary $media) {}
  private function json(array $data,int $status=200): JsonResponse { return new JsonResponse($data,$status,['Cache-Control'=>'no-store']); }
  #[Route('/api/v1/admin/media',methods:['GET'])]
- public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); $folder=$request->query->get('folder'); return $this->json(['items'=>$this->media->list($page,$folder==='root'?null:$folder,$folder!==null,$request->query->get('view')==='trash'),'page'=>$page]); }
+ public function index(Request $request): JsonResponse { $page=max(1,min(1000,$request->query->getInt('page',1))); $folder=$request->query->get('folder'); return $this->json(['items'=>$this->media->list($page,$folder==='root'?null:$folder,$folder!==null,$request->query->get('view')==='trash',mb_substr(trim($request->query->getString('q')),0,150),$request->query->getString('sort','recent'),$request->query->getString('filter','all'),$request->query->getBoolean('favorites'),$request->query->getBoolean('duplicates')),'page'=>$page]); }
  #[Route('/api/v1/admin/media',methods:['POST'])]
  public function upload(Request $request,#[CurrentUser] AdminUser $user): JsonResponse
  {
@@ -126,6 +126,19 @@ final readonly class MediaController
  {
   $result=$this->media->versions($id,max(1,min(1000,$request->query->getInt('page',1))));
   return $result===null?$this->json(['error'=>'Not found'],404):$this->json($result);
+ }
+
+ #[Route('/api/v1/admin/media/statistics',methods:['GET'])]
+ public function statistics(): JsonResponse { return $this->json($this->media->statistics()); }
+ #[Route('/api/v1/admin/media/{id}/favorite',requirements:['id'=>'[a-f0-9]{32}'],methods:['PUT'])]
+ public function favorite(string $id,Request $request): JsonResponse
+ {
+  try {
+   $body=$request->toArray();
+   if (!is_bool($body['favorite']??null)) { throw new \InvalidArgumentException('Boolean favorite required'); }
+   $item=$this->media->favorite($id,$body['favorite']);
+   return $item===null?$this->json(['error'=>'Not found'],404):$this->json($item);
+  } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid favorite flag'],422); }
  }
  private function serve(?array $file): Response
  {
