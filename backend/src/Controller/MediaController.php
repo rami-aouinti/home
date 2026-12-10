@@ -168,11 +168,23 @@ final readonly class MediaController
    return $this->json(['items'=>$this->media->replaceLabels($id,$body['ids'])]);
   } catch (\InvalidArgumentException|\Symfony\Component\HttpFoundation\Exception\JsonException $e) { return $this->json(['error'=>'Invalid label assignment'],422); }
  }
- private function serve(?array $file): Response
+ #[Route('/api/v1/admin/media/integrity',methods:['GET'])]
+ public function integrity(Request $request): JsonResponse { return $this->json($this->media->integrity($request->query->getInt('page',1))); }
+ private function serve(?array $file,?Request $publicRequest=null): Response
  {
   if ($file===null) { return $this->json(['error'=>'Not found'],404); }
   $response=new BinaryFileResponse($file['path'],200,['Content-Type'=>$file['mime'],'X-Content-Type-Options'=>'nosniff','Content-Security-Policy'=>"default-src 'none'; sandbox",'Cache-Control'=>'private, no-store'],false);
   $response->setContentDisposition($file['mime']==='application/pdf'?ResponseHeaderBag::DISPOSITION_ATTACHMENT:ResponseHeaderBag::DISPOSITION_INLINE,$file['filename']);
+  // Revalidate every public request: unpublishing must never leave a fresh cached response.
+  if ($publicRequest!==null&&$file['mime']!=='application/pdf') {
+   $response->setPublic();
+   $response->setMaxAge(0);
+   $response->headers->addCacheControlDirective('must-revalidate');
+   $response->headers->addCacheControlDirective('no-cache');
+   $response->headers->removeCacheControlDirective('no-store');
+   $response->setEtag($file['etag']);
+   $response->isNotModified($publicRequest);
+  }
   return $response;
  }
  #[Route('/api/v1/admin/media/{id}/file',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
@@ -180,5 +192,5 @@ final readonly class MediaController
  #[Route('/api/v1/admin/media/{id}/thumbnail',requirements:['id'=>'[a-f0-9]{32}'],methods:['GET'])]
  public function thumbnail(string $id): Response { return $this->serve($this->media->file($id,thumbnail:true)); }
  #[Route('/api/v1/media/{id}.{extension}',requirements:['id'=>'[a-f0-9]{32}','extension'=>'jpg|png|webp|pdf'],methods:['GET'])]
- public function publicFile(string $id,string $extension): Response { return $this->serve($this->media->file($id,true,$extension)); }
+ public function publicFile(string $id,string $extension,Request $request): Response { return $this->serve($this->media->file($id,true,$extension),$request); }
 }
