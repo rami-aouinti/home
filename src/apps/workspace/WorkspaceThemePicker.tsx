@@ -1,0 +1,6 @@
+import {portfolioThemes,type PortfolioThemeId} from '../../portfolioThemes';
+import './workspace-themes.css';
+export type WorkspacePalette='legacy'|PortfolioThemeId;
+export function WorkspaceThemePicker({value,mode,disabled,onChange}:{value:WorkspacePalette;mode:'light'|'dark';disabled:boolean;onChange:(value:WorkspacePalette)=>void}){
+ return <fieldset className="office-theme-picker" disabled={disabled}><legend>Workspace palette</legend><p>Preview a private theme. Save preferences to keep it on other devices.</p><div className="office-theme-grid"><button type="button" aria-pressed={value==='legacy'} onClick={()=>onChange('legacy')}><div className="office-theme-sample" style={{background:mode==='dark'?'#0d171d':'#f3f5f4',color:mode==='dark'?'#83e1cd':'#116b65'}}><i/><span>RA.</span><b/></div><strong>Classic Workspace</strong><small>Use your accent setting</small></button>{portfolioThemes.map(t=>{const [bg,card,fg,,line,accent,,secondary]=t[mode];return <button key={t.id} type="button" aria-pressed={value===t.id} onClick={()=>onChange(t.id)}><div className="office-theme-sample" style={{background:bg,color:accent,borderColor:line}}><i style={{background:card}}/><span style={{color:fg}}>RA.</span><b style={{background:secondary}}/></div><strong>{t.name}</strong><small>{value===t.id?'Selected':'Preview theme'}</small></button>})}</div></fieldset>
+}

@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('workspace palettes match public definitions without changing public settings',()=>{const s=read('src/portfolioThemes.ts'),themes=JSON.parse(s.slice(s.indexOf('['),s.indexOf('] as const;')+1)),php=read('backend/src/Workspace/Domain/Preferences.php'),css=read('src/apps/workspace/workspace-themes.css');for(const t of themes){assert.ok(php.includes("'"+t.id+"'"));for(const mode of ['light','dark']){const selector=(mode==='dark'?'.dark ':'')+'.office.studio[data-workspace-palette="'+t.id+'"]';const line=css.split('\n').find(l=>l.startsWith(selector+'{'));assert.ok(line);assert.ok(line.includes('--studio-bg:'+t[mode][0]));assert.ok(line.includes('--studio-accent:'+t[mode][5]));}}assert.ok(php.includes("'palette'=>'legacy'"));assert.ok(php.includes('in_array($palette,self::PALETTES,true)'));assert.ok(read('src/apps/workspace/Workspace.tsx').includes('preferences:draft'));});
