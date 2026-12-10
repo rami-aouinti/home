@@ -6,6 +6,7 @@ import {ImageEditor} from './ImageEditor';
 import {DocumentViewer} from './DocumentViewer';
 import {exportMediaZip} from './mediaZip';
 import {StorageHealth} from './StorageHealth';
+import {acquireThumbnail} from './thumbnailQueue';
 type MediaLabel={id:string;kind:'tag'|'collection';name:string};
 type Folder={id:string;parentId:string|null;name:string};
 type Asset={favorite?:boolean;sourceAssetId?:string|null;rootAssetId?:string|null;transformation?:{operation?:string}|null;deletedAt?:string|null;folderId?:string|null;id:string;filename:string;mime:string;sizeBytes:number;width:number|null;height:number|null;published:boolean;altDe:string;altEn:string;publicUrl:string|null;thumbnailUrl:string|null;createdAt:string};
@@ -15,11 +16,12 @@ const formatSize=(n:number)=>n<1024*1024?Math.round(n/1024)+' KB':(n/1024/1024).
 const allowed=['image/jpeg','image/png','image/webp','application/pdf'];
 function useObjectUrl(file:Blob|null){const [url,setUrl]=useState('');useEffect(()=>{if(!file){setUrl('');return}const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next)},[file]);return url}
 function Thumbnail({asset,token}:{asset:Asset;token:string}){
- const ref=useRef<HTMLDivElement>(null),[visible,setVisible]=useState(false),[blob,setBlob]=useState<Blob|null>(null),[failed,setFailed]=useState(false);
+ const ref=useRef<HTMLDivElement>(null),[visible,setVisible]=useState(false),[preview,setPreview]=useState<{url:string;token:string;blob:Blob}|null>(null),[failed,setFailed]=useState(false);
+ const blob=preview?.url===asset.thumbnailUrl&&preview?.token===token?preview.blob:null;
  const url=useObjectUrl(blob);
- useEffect(()=>{const el=ref.current;if(!el)return;const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setVisible(true);observer.disconnect()}},{rootMargin:'100px'});observer.observe(el);return()=>observer.disconnect()},[]);
- useEffect(()=>{if(!visible||!asset.thumbnailUrl)return;const abort=new AbortController();setFailed(false);fetch(asset.thumbnailUrl,{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:abort.signal}).then(r=>{if(!r.ok)throw new Error('Thumbnail unavailable');return r.blob()}).then(b=>{if(!abort.signal.aborted)setBlob(b)}).catch(()=>{if(!abort.signal.aborted)setFailed(true)});return()=>abort.abort()},[visible,asset.thumbnailUrl,token]);
- return <div ref={ref} className="media-thumb">{url?<img src={url} alt={asset.altEn||asset.filename} loading="lazy"/>:<span>{asset.mime==='application/pdf'?'PDF':failed?'Preview unavailable':'IMAGE'}</span>}</div>
+ useEffect(()=>{const el=ref.current;if(!el)return;if(!('IntersectionObserver' in window)){setVisible(true);return}const observer=new IntersectionObserver(entries=>setVisible(entries.some(e=>e.isIntersecting)),{rootMargin:'180px'});observer.observe(el);return()=>observer.disconnect()},[]);
+ useEffect(()=>{setPreview(null);setFailed(false);if(!visible||!asset.thumbnailUrl)return;let active=true;const source=asset.thumbnailUrl;const handle=acquireThumbnail(source,token);handle.promise.then(b=>{if(active)setPreview({url:source,token,blob:b})}).catch(()=>{if(active)setFailed(true)});return()=>{active=false;handle.release()}},[visible,asset.thumbnailUrl,token]);
+ return <div ref={ref} className="media-thumb">{visible&&blob&&url?<img src={url} alt={asset.altEn||asset.filename} loading="lazy" decoding="async"/>:asset.mime==='application/pdf'?<span>PDF</span>:failed?<span>Preview unavailable</span>:asset.thumbnailUrl?<div className="media-thumb-skeleton" aria-label="Loading image preview"/>:<span>IMAGE</span>}</div>
 }
 function Crop({file,onApply,onCancel}:{file:File;onApply:(f:File)=>void;onCancel:()=>void}){
  const url=useObjectUrl(file),img=useRef<HTMLImageElement>(null),canvas=useRef<HTMLCanvasElement>(null);
