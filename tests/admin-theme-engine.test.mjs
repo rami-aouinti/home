@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('private Admin themes are scoped, independent and match preset colors',()=>{const s=read('src/portfolioThemes.ts'),themes=JSON.parse(s.slice(s.indexOf('['),s.indexOf('] as const;')+1)),css=read('src/admin/admin-themes.css'),a=read('src/admin/Admin.tsx'),picker=read('src/admin/AdminThemeStudio.tsx');for(const t of themes){for(const mode of ['light','dark']){const selector=(mode==='dark'?'.dark ':'')+':is(.studio:not(.office),.studio-login)[data-admin-palette="'+t.id+'"]';const line=css.split('\n').find(l=>l.startsWith(selector+'{'));assert.ok(line,selector);assert.ok(line.includes('--studio-bg:'+t[mode][0]));assert.ok(line.includes('--studio-accent:'+t[mode][5]));}}assert.ok(a.includes('data-admin-palette={adminPalette}'));assert.ok(picker.includes("'studio-palette'"));assert.ok(picker.includes('isPortfolioTheme(value)'));assert.ok(!picker.includes('/admin/appearance'));});

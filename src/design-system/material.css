@@ -135,3 +135,6 @@
 .studio .bw-pagination button:not(:disabled):hover{border-color:var(--studio-accent);color:var(--studio-accent)}
 .studio .bw-page-number{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding-inline:12px;background:color-mix(in srgb,var(--studio-accent) 12%,var(--studio-panel));color:var(--studio-accent);font-size:12px;font-weight:700;border-radius:var(--bw-radius-control);font-variant-numeric:tabular-nums}
 @media(max-width:480px){.studio .bw-pagination{gap:5px}.studio .bw-pagination button,.studio .bw-page-number{padding-inline:8px}}
+
+/* Preserve the new brand mark when the legacy compact selector hides brand spans. */
+.studio:not(.office).compact-sidebar .studio-sidebar .studio-brand .bw-brand-mark{display:grid}
