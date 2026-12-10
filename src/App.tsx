@@ -2,7 +2,7 @@ import {usePortfolioMotion,ReadingProgress} from './components/PortfolioMotion';
 import './portfolio-motion.css';
 import {ConsentManager} from './components/ConsentManager';
 import {request} from './api';
-import {isPortfolioTheme} from './portfolioThemes';
+import {isPortfolioTheme,applyPortfolioColors,type AppearanceColors} from './portfolioThemes';
 import './portfolio-themes.css';
 import {track} from './analytics';
 import {useState,useEffect} from 'react';
@@ -19,7 +19,7 @@ export function App({lang=0,projectId}:{lang?:number;projectId?:string}){
  const [dark,setDark]=useState(false);
  const [preferencesReady,setPreferencesReady]=useState(false);
  useEffect(()=>{setDark(localStorage.getItem('theme')==='dark'||(!localStorage.getItem('theme')&&matchMedia('(prefers-color-scheme: dark)').matches));setPreferencesReady(true)},[]);
- useEffect(()=>{let active=true;request<{theme:string}>('/appearance').then(result=>{if(active&&isPortfolioTheme(result.theme))document.documentElement.dataset.portfolioTheme=result.theme}).catch(()=>{});return()=>{active=false;delete document.documentElement.dataset.portfolioTheme}},[]);
+ useEffect(()=>{let active=true;request<{theme:string}&Partial<AppearanceColors>>('/appearance').then(result=>{if(active&&isPortfolioTheme(result.theme)){document.documentElement.dataset.portfolioTheme=result.theme;applyPortfolioColors(document.documentElement,result)}}).catch(()=>{});return()=>{active=false;delete document.documentElement.dataset.portfolioTheme;applyPortfolioColors(document.documentElement,{})}},[]);
  const content=usePublicContent(lang?'en':'de',projectId!==undefined);
  usePortfolioMotion(content,projectId,recruiter);
  const t=(de:string,en:string)=>lang?en:de;
