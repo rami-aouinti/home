@@ -4,11 +4,13 @@ namespace App\Media;
 use Doctrine\DBAL\Connection;
 use App\Media\Application\MediaIntegrityService;
 use App\Media\Infrastructure\MediaStorage;
+use App\Media\Infrastructure\MediaImageProcessor;
+use App\Media\Domain\MediaName;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 final readonly class MediaLibrary
 {
  private const TYPES=MediaStorage::TYPES;
- public function __construct(private Connection $db, private MediaStorage $storage, private MediaIntegrityService $integrityService) {}
+ public function __construct(private Connection $db, private MediaStorage $storage, private MediaIntegrityService $integrityService, private MediaImageProcessor $imageProcessor) {}
  public function upload(UploadedFile $file,int $actor,?string $folder=null,?string $sourceId=null,?array $transformation=null): array
  {
   $this->assertFolder($folder);
@@ -30,20 +32,7 @@ final readonly class MediaLibrary
     if (file_get_contents($source,false,null,0,5)!=='%PDF-') { throw new \InvalidArgumentException('Invalid PDF'); }
     if (!copy($source,$path)) { throw new \RuntimeException('Media write failed'); }
    } else {
-    $info=@getimagesize($source);
-    if ($info===false||($info['mime']??null)!==$mime||$info[0]<1||$info[1]<1||$info[0]>5000||$info[1]>5000||$info[0]*$info[1]>8000000) { throw new \InvalidArgumentException('Invalid image or image dimensions too large'); }
-    [$width,$height]=$info;
-    $image=match($mime) {'image/jpeg'=>@imagecreatefromjpeg($source),'image/png'=>@imagecreatefrompng($source),'image/webp'=>@imagecreatefromwebp($source)};
-    if ($image===false) { throw new \InvalidArgumentException('Image decode failed'); }
-    try {
-     imagealphablending($image,false); imagesavealpha($image,true);
-     $ok=match($mime) {'image/jpeg'=>imagejpeg($image,$path,88),'image/png'=>imagepng($image,$path,6),'image/webp'=>imagewebp($image,$path,88)};
-     if (!$ok) { throw new \RuntimeException('Image write failed'); }
-     $ratio=min(1,480/max($width,$height)); $w=max(1,(int)round($width*$ratio)); $h=max(1,(int)round($height*$ratio));
-     $small=imagecreatetruecolor($w,$h);
-     try { imagealphablending($small,false); imagesavealpha($small,true); imagecopyresampled($small,$image,0,0,0,0,$w,$h,$width,$height); if (!imagewebp($small,$thumb,82)) { throw new \RuntimeException('Thumbnail write failed'); } }
-     finally { imagedestroy($small); }
-    } finally { imagedestroy($image); }
+    [$width,$height]=$this->imageProcessor->process($source,$mime,$path,$thumb);
    }
    chmod($path,0600); if (is_file($thumb)) { chmod($thumb,0600); }
    $name=basename(str_replace('\\','/',$file->getClientOriginalName()));
@@ -79,7 +68,7 @@ final readonly class MediaLibrary
  public function createLabel(string $kind,string $name): array
  {
   if (!in_array($kind,['tag','collection'],true)) { throw new \InvalidArgumentException('Invalid label kind'); }
-  $name=$this->safeName($name,100);
+  $name=MediaName::validate($name,100);
   $id=bin2hex(random_bytes(16));
   $this->db->executeStatement('INSERT INTO portfolio_media_label (id,kind,name) VALUES (?,?,?) ON DUPLICATE KEY UPDATE name=name',[$id,$kind,$name]);
   return $this->db->fetchAssociative('SELECT id,kind,name FROM portfolio_media_label WHERE kind=? AND name=?',[$kind,$name]);
@@ -138,7 +127,7 @@ final readonly class MediaLibrary
  }
  public function createFolder(string $name,?string $parent): array
  {
-  $name=$this->safeName($name,150);
+  $name=MediaName::validate($name,150);
   $this->assertFolder($parent);
   $id=bin2hex(random_bytes(16));
   $this->db->insert('portfolio_media_folder',['id'=>$id,'parent_id'=>$parent,'name'=>$name,'created_at'=>gmdate('Y-m-d H:i:s')]);
@@ -152,15 +141,9 @@ final readonly class MediaLibrary
   return $this->find($id);
  }
 
- private function safeName(string $name,int $limit): string
- {
-  $name=trim($name);
-  if ($name===''||strlen($name)>$limit||!preg_match('//u',$name)||preg_match('/[\x00-\x1f\x7f]/',$name)||str_contains($name,'/')||str_contains($name,'\\')||in_array($name,['.','..'],true)) { throw new \InvalidArgumentException('Invalid name'); }
-  return $name;
- }
  public function renameAsset(string $id,string $name): ?array
  {
-  $name=$this->safeName($name,240);
+  $name=MediaName::validate($name,240);
   $item=$this->find($id);
   if ($item===null) { return null; }
   $ext=self::TYPES[$item['mime']];
@@ -171,7 +154,7 @@ final readonly class MediaLibrary
  }
  public function editFolder(string $id,string $name,?string $parent): array
  {
-  $name=$this->safeName($name,150);
+  $name=MediaName::validate($name,150);
   return $this->db->transactional(function () use ($id,$name,$parent): array {
    // Serialize tree edits; lock rows in a deterministic order before checking ancestry.
    $rows=$this->db->fetchAllAssociative('SELECT id,parent_id FROM portfolio_media_folder ORDER BY id FOR UPDATE');
