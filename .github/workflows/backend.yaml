@@ -240,6 +240,7 @@ jobs:
           test -s /tmp/public-image.jpg
           PDF=$(curl -fsS -H "Authorization: Bearer $TOKEN" -F "file=@public/Rami-Resume.pdf" "$MEDIA" | jq -er .id)
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8189/api/v1/media/$PDF.pdf")" = 404
+          TOKEN="$TOKEN" bash scripts/media-integration-test.sh
           TRANS="$URL/translation/en"
           PUBLIC=http://127.0.0.1:8189/api/v1/translation/en
           curl -fsS "$PUBLIC" | jq -e '.translation.labels | length == 12'
