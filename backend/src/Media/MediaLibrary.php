@@ -55,7 +55,7 @@ final readonly class MediaLibrary
  {
   $row=$this->db->fetchAssociative('SELECT * FROM portfolio_media WHERE id=? AND deleted_at IS NULL',[$id]); return $row===false?null:$this->view($row);
  }
- public function list(int $page,?string $folder=null,bool $scoped=false,bool $trash=false,string $query='',string $sort='recent',string $filter='all',bool $favorites=false,bool $duplicates=false): array
+ public function list(int $page,?string $folder=null,bool $scoped=false,bool $trash=false,string $query='',string $sort='recent',string $filter='all',bool $favorites=false,bool $duplicates=false,?string $label=null,bool $publishedOnly=false,bool $recentOnly=false): array
  {
   $conditions=[$trash?'m.deleted_at IS NOT NULL':'m.deleted_at IS NULL'];$params=[];
   if (!$trash&&$scoped) { $conditions[]=$folder===null?'m.folder_id IS NULL':'m.folder_id=?';if ($folder!==null) { $params[]=$folder; } }
@@ -64,8 +64,42 @@ final readonly class MediaLibrary
   if ($condition!==null) { $conditions[]=$condition; }
   if ($favorites) { $conditions[]='m.favorite=1'; }
   if ($duplicates) { $conditions[]='EXISTS (SELECT 1 FROM portfolio_media d WHERE d.sha256=m.sha256 AND d.id<>m.id AND d.deleted_at IS NULL)'; }
+  if ($label!==null) { $conditions[]='EXISTS (SELECT 1 FROM portfolio_media_label_link l WHERE l.asset_id=m.id AND l.label_id=?)';$params[]=$label; }
+  if ($publishedOnly) { $conditions[]='m.published=1'; }
+  if ($recentOnly) { $conditions[]='m.created_at>=?';$params[]=gmdate('Y-m-d H:i:s',time()-30*86400); }
   $order=match($sort) {'name'=>'m.filename ASC','oldest'=>'m.created_at ASC','size'=>'m.size_bytes DESC','format'=>'m.mime ASC,m.filename ASC',default=>'m.created_at DESC'};
   return array_map($this->view(...),$this->db->fetchAllAssociative('SELECT m.* FROM portfolio_media m WHERE '.implode(' AND ',$conditions).' ORDER BY '.$order.',m.id DESC LIMIT 50 OFFSET '.(($page-1)*50),$params));
+ }
+
+ public function labels(): array
+ {
+  return $this->db->fetchAllAssociative('SELECT id,kind,name FROM portfolio_media_label ORDER BY kind,name,id');
+ }
+ public function createLabel(string $kind,string $name): array
+ {
+  if (!in_array($kind,['tag','collection'],true)) { throw new \InvalidArgumentException('Invalid label kind'); }
+  $name=$this->safeName($name,100);
+  $id=bin2hex(random_bytes(16));
+  $this->db->executeStatement('INSERT INTO portfolio_media_label (id,kind,name) VALUES (?,?,?) ON DUPLICATE KEY UPDATE name=name',[$id,$kind,$name]);
+  return $this->db->fetchAssociative('SELECT id,kind,name FROM portfolio_media_label WHERE kind=? AND name=?',[$kind,$name]);
+ }
+ public function assetLabels(string $id): ?array
+ {
+  if ($this->find($id)===null) { return null; }
+  return $this->db->fetchAllAssociative('SELECT l.id,l.kind,l.name FROM portfolio_media_label l JOIN portfolio_media_label_link a ON a.label_id=l.id WHERE a.asset_id=? ORDER BY l.kind,l.name',[$id]);
+ }
+ public function replaceLabels(string $id,array $labels): array
+ {
+  if (count($labels)>30) { throw new \InvalidArgumentException('Maximum 30 labels'); }
+  foreach ($labels as $label) { if (!is_string($label)||!preg_match('/^[a-f0-9]{32}$/D',$label)) { throw new \InvalidArgumentException('Invalid label'); } }
+  $labels=array_values(array_unique($labels));sort($labels);
+  return $this->db->transactional(function () use ($id,$labels): array {
+   if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$id])) { throw new \InvalidArgumentException('Asset not found'); }
+   foreach ($labels as $label) { if (!$this->db->fetchOne('SELECT 1 FROM portfolio_media_label WHERE id=?',[$label])) { throw new \InvalidArgumentException('Label not found'); } }
+   $this->db->delete('portfolio_media_label_link',['asset_id'=>$id]);
+   foreach ($labels as $label) { $this->db->insert('portfolio_media_label_link',['asset_id'=>$id,'label_id'=>$label]); }
+   return $this->assetLabels($id)??[];
+  });
  }
  public function favorite(string $id,bool $favorite): ?array
  {
